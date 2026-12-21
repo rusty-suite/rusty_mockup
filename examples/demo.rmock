@@ -1,0 +1,126 @@
+format: 1
+name: Demo
+description: Small example of a Rusty Suite program, two screens. Open it in Rusty Mockup, change it, then export the specification.
+style:
+  name: Rusty Suite
+  colors:
+    window: '#0b1220'
+    panel: '#111827'
+    raised: '#1f2937'
+    border: '#263042'
+    text: '#e5e7eb'
+    text_muted: '#9ca3af'
+    primary: '#f97316'
+    on_primary: '#ffffff'
+    accent: '#14b8a6'
+    success: '#22c55e'
+    warning: '#eab308'
+    danger: '#ef4444'
+  radius: 6.0
+  font_size: 14.0
+pages:
+- id: main
+  title: Main window
+  width: 1200.0
+  height: 720.0
+  notes: First screen after start. The side menu switches pages; the window keeps its size.
+  elements:
+  - id: header
+    kind: header
+    x: 0.0
+    y: 0.0
+    w: 1200.0
+    h: 56.0
+    text: Demo
+  - id: menu
+    kind: sidebar
+    x: 0.0
+    y: 56.0
+    w: 220.0
+    h: 638.0
+    items:
+    - Home
+    - Documents
+    - Settings
+  - id: status
+    kind: status_bar
+    x: 0.0
+    y: 694.0
+    w: 1200.0
+    h: 26.0
+    text: Ready
+  - id: welcome_card
+    kind: card
+    x: 248.0
+    y: 88.0
+    w: 520.0
+    h: 220.0
+    text: Welcome
+  - id: welcome_text
+    kind: text
+    x: 268.0
+    y: 136.0
+    w: 480.0
+    h: 48.0
+    text: Open a document or create a new one. Everything stays on this computer.
+  - id: open_button
+    kind: button
+    x: 268.0
+    y: 248.0
+    w: 140.0
+    h: 32.0
+    text: Open…
+    variant: secondary
+    action: Opens a file chooser (documents only)
+  - id: settings_button
+    kind: button
+    x: 608.0
+    y: 248.0
+    w: 140.0
+    h: 32.0
+    text: Settings
+    variant: primary
+    link: settings
+    action: Opens the settings screen
+- id: settings
+  title: Settings
+  width: 480.0
+  height: 320.0
+  notes: Modal dialog. Changes apply at once; Close returns to the main window.
+  elements:
+  - id: dialog
+    kind: dialog
+    x: 0.0
+    y: 0.0
+    w: 480.0
+    h: 320.0
+    text: Settings
+    items:
+    - Close
+  - id: updates
+    kind: toggle
+    x: 24.0
+    y: 64.0
+    w: 432.0
+    h: 28.0
+    text: Check for updates
+    value: 1.0
+  - id: language
+    kind: select
+    x: 24.0
+    y: 108.0
+    w: 220.0
+    h: 32.0
+    items:
+    - English
+    - Français
+    - Deutsch
+    - Italiano
+  - id: info
+    kind: banner
+    x: 24.0
+    y: 156.0
+    w: 432.0
+    h: 48.0
+    text: The language changes immediately.
+    variant: info
