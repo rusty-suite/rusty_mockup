@@ -15,8 +15,8 @@ path = "src/main.rs"
 eframe = { version = "0.31", features = ["default"] }
 egui = "0.31"
 # Charte Rusty Suite : thème, composants, logo, langues, mise à jour (version épinglée)
-rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.29.0" }
-rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.29.0" }
+rusty_ui = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.30.0" }
+rusty_core = { git = "https://github.com/rusty-suite/rusty_kit", tag = "v0.30.0" }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 # Projet .rmock (YAML lisible par une personne, par une IA et par git) et export JSON.
@@ -42,3 +42,4 @@ codegen-units = 1
 
 [profile.dev.package."*"]
 opt-level = 2
+

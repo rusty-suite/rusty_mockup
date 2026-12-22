@@ -10,6 +10,7 @@
 // dernière mise à jour (retour arrière automatique) et instance unique.
 // =============================================================================
 
+mod agent;
 mod app;
 mod codegen;
 mod doc;
