@@ -8,6 +8,8 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-22
+
 ### Ajouté
 - Cadre de fenêtre Rusty Suite en un clic (en-tête, menu latéral, barre d'outils, barre d'état), pour une nouvelle page ou la page affichée.
 - Liste des éléments de la page : choisir, sélection multiple, avancer ou reculer d'un cran.
