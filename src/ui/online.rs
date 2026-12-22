@@ -1,5 +1,7 @@
-//! Fenêtre « Ouvrir depuis GitHub » : compte ou dépôt saisi, fichiers compatibles listés
-//! par dépôt, un clic en fait une copie locale et l'ouvre. Listes et téléchargements en
+//! Fenêtre « Ouvrir depuis GitHub » : compte ou dépôt saisi (champ vide au départ),
+//! sources enregistrées par l'utilisateur et sources récentes, fichiers compatibles listés
+//! par dépôt (marqués « dev » s'ils ne sont pas encore publiés), un clic en fait une copie
+//! locale et l'ouvre. Listes et téléchargements en
 //! arrière-plan : la fenêtre reste réactive.
 
 use crate::app::{App, Pending};
@@ -7,8 +9,6 @@ use crate::online::{self, RemoteFile};
 use rusty_ui::{self as ui_kit, icons::phosphor as ph, tokens as tk, ButtonKind, Text, Tone};
 use std::sync::mpsc::{self, Receiver};
 
-/// Comptes ou dépôts proposés au départ (la suite elle-même).
-const DEFAULT_SOURCE: &str = "rusty-suite";
 /// Sources récentes gardées dans les réglages.
 const RECENT: usize = 8;
 
@@ -97,13 +97,12 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     if !app.github.open {
         return;
     }
-    if app.github.input.is_empty() {
-        app.github.input = app.settings.recent_sources.first().cloned().unwrap_or_else(|| DEFAULT_SOURCE.to_string());
-    }
     let lang = app.lang.clone();
     let mut open = true;
     let (mut list, mut fetch) = (false, None);
-    let recent = app.settings.recent_sources.clone();
+    let (mut save, mut unsave) = (false, None);
+    let saved = app.settings.saved_sources.clone();
+    let recent: Vec<String> = app.settings.recent_sources.iter().filter(|r| !saved.contains(r)).cloned().collect();
     let st = &mut app.github;
     let (listing, fetching) = (st.listing.is_some(), st.fetching.is_some());
     ui_kit::dialog(
@@ -125,7 +124,28 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                         list = true;
                     }
                 });
+                let text = st.input.trim().to_string();
+                let can_save = online::parse_source(&text).is_some() && !saved.contains(&text);
+                ui.add_enabled_ui(can_save, |ui| {
+                    if ui_kit::icon_button(ui, ph::STAR, &lang.t("online.save")).clicked() {
+                        save = true;
+                    }
+                });
             });
+            if !saved.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(Text::Caption.rich(lang.t("online.saved")).color(tk::TEXT_MUTED));
+                    for (k, r) in saved.iter().enumerate() {
+                        if ui.button(Text::Label.rich(format!("{} {r}", ph::STAR))).clicked() {
+                            st.input = r.clone();
+                            list = true;
+                        }
+                        if ui.small_button("×").on_hover_text(lang.t("online.unsave")).clicked() {
+                            unsave = Some(k);
+                        }
+                    }
+                });
+            }
             if !recent.is_empty() {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(Text::Caption.rich(lang.t("online.recent")).color(tk::TEXT_MUTED));
@@ -162,6 +182,9 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                         ui.label(Text::Label.rich(icon).color(tk::ACCENT_TEAL));
                         ui.label(Text::Mono.rich(&f.path).color(tk::TEXT_SECONDARY));
                         ui.label(Text::Caption.rich(lang.t(kind)).color(tk::TEXT_MUTED));
+                        if !f.main_branch {
+                            ui.label(Text::Caption.rich(format!("· {}", f.branch)).color(tk::WARNING)).on_hover_text(lang.t("online.work_branch"));
+                        }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.add_enabled_ui(!fetching, |ui| {
                                 if ui_kit::button_icon(ui, ph::CLOUD_ARROW_DOWN, &lang.t("online.open"), ButtonKind::Secondary).on_hover_text(lang.t("online.open_tip")).clicked() {
@@ -175,6 +198,17 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
         },
         |_| {},
     );
+    if save {
+        let text = app.github.input.trim().to_string();
+        app.settings.saved_sources.push(text);
+        app.save_settings();
+    }
+    if let Some(k) = unsave {
+        if k < app.settings.saved_sources.len() {
+            app.settings.saved_sources.remove(k);
+            app.save_settings();
+        }
+    }
     if list {
         start_list(app);
     }
