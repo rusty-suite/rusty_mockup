@@ -45,6 +45,9 @@ pub struct Settings {
     /// Comptes ou dépôts GitHub consultés récemment (« Ouvrir depuis GitHub »).
     #[serde(default)]
     pub recent_sources: Vec<String>,
+    /// Comptes ou dépôts enregistrés par l'utilisateur pour les revoir d'un clic.
+    #[serde(default)]
+    pub saved_sources: Vec<String>,
     /// Connecteur IA (désactivé par défaut), son port et son jeton chiffré pour ce compte.
     #[serde(default)]
     pub ai_connector: bool,
@@ -68,7 +71,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new() }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), saved_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new() }
     }
 }
 

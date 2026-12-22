@@ -4,6 +4,8 @@
 //! - Listes : interface de GitHub (60 requêtes par heure sans compte), demandées de façon
 //!   **conditionnelle** (`If-None-Match`) et gardées sur le disque : une liste inchangée
 //!   ne compte pas dans la limite, et la dernière liste sert si GitHub ne répond pas.
+//! - Branches : la branche principale du dépôt et, si elle existe, la branche de travail
+//!   `dev` (un fichier qui n'y est pas encore publié reste visible, marqué « dev »).
 //! - Fichiers : adresse `raw.githubusercontent.com` (sans limite), copiés dans le dossier
 //!   des données (`online/<compte>/<dépôt>/<chemin>`) avec les images de la maquette.
 //!   L'original n'est jamais modifié : la copie s'ouvre comme un nouveau document.
@@ -15,8 +17,10 @@ use std::path::{Path, PathBuf};
 
 const API: &str = "https://api.github.com";
 const RAW: &str = "https://raw.githubusercontent.com";
-/// Dépôts examinés au plus pour un compte (une liste de fichiers par dépôt).
+/// Dépôts examinés au plus pour un compte (une liste de fichiers par dépôt et par branche).
 const MAX_REPOS: usize = 40;
+/// Branche de travail examinée en plus de la branche principale.
+const WORK_BRANCH: &str = "dev";
 
 /// Ce que l'utilisateur a saisi : compte seul ou compte/dépôt.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -46,6 +50,8 @@ pub struct RemoteFile {
     pub branch: String,
     /// Chemin dans le dépôt (`ui/rusty_photo.rmock`).
     pub path: String,
+    /// Fichier de la branche principale (sinon : branche de travail, pas encore publiée).
+    pub main_branch: bool,
 }
 
 impl RemoteFile {
@@ -72,7 +78,7 @@ impl RemoteFile {
 }
 
 /// Fichiers compatibles d'un arbre de dépôt (réponse JSON de l'interface « git/trees »).
-pub fn files_in_tree(owner: &str, repo: &str, branch: &str, tree_json: &str) -> Vec<RemoteFile> {
+pub fn files_in_tree(owner: &str, repo: &str, branch: &str, main_branch: bool, tree_json: &str) -> Vec<RemoteFile> {
     #[derive(Deserialize)]
     struct Tree {
         tree: Vec<Entry>,
@@ -88,7 +94,7 @@ pub fn files_in_tree(owner: &str, repo: &str, branch: &str, tree_json: &str) -> 
         .tree
         .into_iter()
         .filter(|e| e.kind == "blob" && (e.path.ends_with(&format!(".{EXTENSION}")) || e.path.ends_with(&format!(".{STYLE_EXTENSION}"))))
-        .map(|e| RemoteFile { owner: owner.into(), repo: repo.into(), branch: branch.into(), path: e.path })
+        .map(|e| RemoteFile { owner: owner.into(), repo: repo.into(), branch: branch.into(), path: e.path, main_branch })
         .collect();
     out.sort_by(|a, b| a.path.cmp(&b.path));
     out
@@ -168,16 +174,38 @@ pub fn list(source: &Source, work_dir: &Path, user_agent: &str) -> Result<Vec<Re
     let mut last_err = None;
     for (name, branch) in repos {
         let branch = if branch.is_empty() { "main".to_string() } else { branch };
-        match api_get(&mut cache, &format!("{API}/repos/{}/{name}/git/trees/{branch}?recursive=1", source.owner), user_agent) {
-            Ok(body) => out.extend(files_in_tree(&source.owner, &name, &branch, &body)),
-            Err(e) => last_err = Some(e),
-        }
+        let main = match api_get(&mut cache, &format!("{API}/repos/{}/{name}/git/trees/{branch}?recursive=1", source.owner), user_agent) {
+            Ok(body) => files_in_tree(&source.owner, &name, &branch, true, &body),
+            Err(e) => {
+                last_err = Some(e);
+                Vec::new()
+            }
+        };
+        // Branche de travail : absente de beaucoup de dépôts, son absence n'est pas une erreur.
+        let work = if branch != WORK_BRANCH {
+            api_get(&mut cache, &format!("{API}/repos/{}/{name}/git/trees/{WORK_BRANCH}?recursive=1", source.owner), user_agent).map(|b| files_in_tree(&source.owner, &name, WORK_BRANCH, false, &b)).unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        out.extend(merge_branches(main, work));
     }
     cache.save(work_dir);
     match (out.is_empty(), last_err) {
         (true, Some(e)) => Err(e),
         _ => Ok(out),
     }
+}
+
+/// Fichiers de la branche principale, puis ceux qui n'existent que sur la branche de
+/// travail (la version publiée est préférée quand un fichier est sur les deux).
+pub fn merge_branches(main: Vec<RemoteFile>, work: Vec<RemoteFile>) -> Vec<RemoteFile> {
+    let mut out = main;
+    for f in work {
+        if !out.iter().any(|m| m.path == f.path) {
+            out.push(f);
+        }
+    }
+    out
 }
 
 fn download(url: &str, user_agent: &str) -> Result<Vec<u8>, String> {
@@ -239,17 +267,23 @@ mod tests {
     #[test]
     fn only_compatible_files_are_listed() {
         let json = r#"{"tree":[{"path":"ui/rusty_photo.rmock","type":"blob"},{"path":"ui","type":"tree"},{"path":"src/main.rs","type":"blob"},{"path":"style/a.rmstyle","type":"blob"},{"path":"x.rmock.bak","type":"blob"}]}"#;
-        let f = files_in_tree("o", "r", "main", json);
+        let f = files_in_tree("o", "r", "main", true, json);
         assert_eq!(f.iter().map(|x| x.path.as_str()).collect::<Vec<_>>(), vec!["style/a.rmstyle", "ui/rusty_photo.rmock"]);
         assert!(f[0].is_style() && !f[1].is_style());
         assert_eq!(f[1].raw_url("ui/rusty_photo.rmock"), "https://raw.githubusercontent.com/o/r/main/ui/rusty_photo.rmock");
-        assert!(files_in_tree("o", "r", "main", "not json").is_empty());
+        assert!(files_in_tree("o", "r", "main", true, "not json").is_empty());
+        // Branche de travail : seulement ce qui n'est pas déjà publié.
+        let dev = files_in_tree("o", "r", "dev", false, r#"{"tree":[{"path":"ui/rusty_photo.rmock","type":"blob"},{"path":"ui/new.rmock","type":"blob"}]}"#);
+        let all = merge_branches(f.clone(), dev);
+        assert_eq!(all.len(), 3);
+        assert!(all.iter().find(|x| x.path == "ui/rusty_photo.rmock").unwrap().main_branch, "version publiée préférée");
+        assert!(!all.iter().find(|x| x.path == "ui/new.rmock").unwrap().main_branch);
     }
 
     #[test]
     fn local_copies_stay_inside_the_data_folder() {
         let w = Path::new("data");
-        let f = |p: &str| RemoteFile { owner: "o".into(), repo: "r".into(), branch: "main".into(), path: p.into() };
+        let f = |p: &str| RemoteFile { owner: "o".into(), repo: "r".into(), branch: "main".into(), path: p.into(), main_branch: true };
         assert_eq!(f("ui/a.rmock").local_path(w), Some(Path::new("data").join("online").join("o").join("r").join("ui").join("a.rmock")));
         assert_eq!(f("../a.rmock").local_path(w), None);
         assert_eq!(f("ui/../../a.rmock").local_path(w), None);
@@ -267,6 +301,11 @@ mod tests {
         let f = files.iter().find(|f| f.path == "examples/demo.rmock").expect("exemple publié");
         let local = fetch(f, &dir, "rusty_mockup-tests").unwrap();
         assert!(crate::doc::Doc::open(&local).is_ok());
+        // Compte entier : maquettes des autres programmes, publiées ou encore sur « dev ».
+        let all = list(&parse_source("rusty-suite").unwrap(), &dir, "rusty_mockup-tests").unwrap();
+        for p in ["rusty_photo", "rusty_pdf", "rusty_share"] {
+            assert!(all.iter().any(|f| f.repo == p && f.path == format!("ui/{p}.rmock")), "maquette de {p}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
