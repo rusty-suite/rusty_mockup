@@ -8,6 +8,8 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
 
 ## Fonctionnalités
 
+- **Pages en onglets**, comme un navigateur, rangées dans des **groupes** nommés et
+  colorés (écrans, boîtes de dialogue, états…) qu'un clic replie.
 - **Plusieurs pages** par projet (fenêtre principale, boîtes de dialogue, réglages…),
   tailles toutes prêtes (bureau, fenêtre, dialogue, téléphone, tablette).
 - **26 sortes d'éléments**, chacune liée au composant de la charte (`rusty_ui`) à
@@ -34,6 +36,10 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
 - **Portable** : un seul exécutable ; réglages et journal dans `rusty_mockup-data` à côté.
 
 ## Fichiers
+
+Rusty Mockup peut s'inscrire dans l'explorateur (« Ouvrir avec », clic droit, programme
+par défaut) pour ses fichiers ; la question est posée une fois, au premier lancement.
+
 
 - `nom.rmock` : le projet, en YAML lisible (par une personne, une IA et git). Le JSON est
   accepté à l'ouverture. Les images sont dans le dossier `nom_assets` à côté.

@@ -1,0 +1,735 @@
+format: 1
+name: "Rusty Mockup"
+description: "Design the screens of a program with the Rusty Suite components, then export a structured description to build it"
+style:
+  name: "Rusty Suite"
+  colors:
+    window: "#0b1120"
+    panel: "#111827"
+    raised: "#1a2333"
+    border: "#263042"
+    text: "#f1f5f9"
+    text_muted: "#7f8ba0"
+    primary: "#f97316"
+    on_primary: "#ffffff"
+    accent: "#14b8a6"
+    success: "#22c55e"
+    warning: "#eab308"
+    danger: "#ef4444"
+  radius: 6.0
+  font_size: 14.0
+groups:
+  - name: "Screens"
+    color: "#60a5fa"
+  - name: "Dialogs"
+    color: "#fbbf24"
+pages:
+  - id: "design"
+    title: "Design"
+    width: 1200.0
+    height: 1404.0
+    notes: "From src/ui/design.rs (show): 39 components in code order; panels placed where the code puts them. Sizes are approximate."
+    group: "Screens"
+    elements:
+      - id: "header"
+        kind: "header"
+        x: 0.0
+        y: 0.0
+        w: 1200.0
+        h: 56.0
+        text: "Rusty Mockup"
+      - id: "menu"
+        kind: "sidebar"
+        x: 0.0
+        y: 56.0
+        w: 220.0
+        h: 1322.0
+        items:
+          - "Design"
+          - "Style"
+          - "Preview"
+      - id: "toolbar"
+        kind: "toolbar"
+        x: 220.0
+        y: 56.0
+        w: 980.0
+        h: 44.0
+        text: "Design"
+      - id: "status"
+        kind: "status_bar"
+        x: 0.0
+        y: 1378.0
+        w: 1200.0
+        h: 26.0
+        text: "Ready"
+      - id: "palette_help"
+        kind: "text"
+        x: 232.0
+        y: 112.0
+        w: 236.0
+        h: 34.0
+        text: "Choose an element, then click on the page to place it."
+        variant: "caption"
+      - id: "table"
+        kind: "table"
+        x: 232.0
+        y: 152.0
+        w: 236.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "components_empty"
+        kind: "text"
+        x: 232.0
+        y: 310.0
+        w: 236.0
+        h: 51.0
+        text: "Select elements, then « Save as component » in the properties to reuse them in any project."
+        variant: "caption"
+      - id: "component_delete"
+        kind: "icon_button"
+        x: 232.0
+        y: 367.0
+        w: 32.0
+        h: 32.0
+        action: "Remove from the library"
+      - id: "page"
+        kind: "heading"
+        x: 912.0
+        y: 112.0
+        w: 276.0
+        h: 28.0
+        text: "Page"
+      - id: "add_frame"
+        kind: "button"
+        x: 912.0
+        y: 146.0
+        w: 178.0
+        h: 32.0
+        text: "Add the window frame"
+        variant: "secondary"
+      - id: "text_area"
+        kind: "text_area"
+        x: 912.0
+        y: 186.0
+        w: 276.0
+        h: 96.0
+      - id: "project"
+        kind: "heading"
+        x: 912.0
+        y: 290.0
+        w: 276.0
+        h: 28.0
+        text: "Project"
+      - id: "text_area_2"
+        kind: "text_area"
+        x: 912.0
+        y: 324.0
+        w: 276.0
+        h: 96.0
+      - id: "nothing_selected"
+        kind: "text"
+        x: 912.0
+        y: 428.0
+        w: 276.0
+        h: 34.0
+        text: "Click an element on the page to edit it; drag in an empty area to select several."
+        variant: "caption"
+      - id: "text_area_3"
+        kind: "text_area"
+        x: 912.0
+        y: 468.0
+        w: 276.0
+        h: 96.0
+      - id: "text_field"
+        kind: "text_field"
+        x: 912.0
+        y: 572.0
+        w: 276.0
+        h: 32.0
+      - id: "select"
+        kind: "select"
+        x: 912.0
+        y: 612.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "text_area_4"
+        kind: "text_area"
+        x: 912.0
+        y: 652.0
+        w: 276.0
+        h: 96.0
+      - id: "checked"
+        kind: "checkbox"
+        x: 912.0
+        y: 756.0
+        w: 276.0
+        h: 24.0
+        text: "On / checked"
+      - id: "select_2"
+        kind: "select"
+        x: 912.0
+        y: 786.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "select_3"
+        kind: "select"
+        x: 912.0
+        y: 826.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "select_4"
+        kind: "select"
+        x: 912.0
+        y: 866.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "text_field_2"
+        kind: "text_field"
+        x: 912.0
+        y: 906.0
+        w: 276.0
+        h: 32.0
+      - id: "text_area_5"
+        kind: "text_area"
+        x: 912.0
+        y: 946.0
+        w: 276.0
+        h: 96.0
+      - id: "radius"
+        kind: "checkbox"
+        x: 912.0
+        y: 1050.0
+        w: 276.0
+        h: 24.0
+        text: "Corner radius"
+      - id: "text_field_3"
+        kind: "text_field"
+        x: 912.0
+        y: 1080.0
+        w: 276.0
+        h: 32.0
+      - id: "component_save"
+        kind: "button"
+        x: 912.0
+        y: 1120.0
+        w: 156.0
+        h: 32.0
+        text: "Save as component"
+        variant: "secondary"
+      - id: "front"
+        kind: "icon_button"
+        x: 912.0
+        y: 1160.0
+        w: 32.0
+        h: 32.0
+        action: "Bring to front"
+      - id: "back"
+        kind: "icon_button"
+        x: 912.0
+        y: 1200.0
+        w: 32.0
+        h: 32.0
+        action: "Send to back"
+      - id: "delete"
+        kind: "button"
+        x: 912.0
+        y: 1240.0
+        w: 96.0
+        h: 32.0
+        text: "Delete"
+        variant: "destructive"
+      - id: "selected"
+        kind: "heading"
+        x: 912.0
+        y: 1280.0
+        w: 276.0
+        h: 28.0
+        text: "{count} elements selected"
+      - id: "delete_2"
+        kind: "button"
+        x: 912.0
+        y: 1314.0
+        w: 96.0
+        h: 32.0
+        text: "Delete"
+        variant: "destructive"
+      - id: "text_field_4"
+        kind: "text_field"
+        x: 504.0
+        y: 112.0
+        w: 360.0
+        h: 32.0
+      - id: "rename"
+        kind: "button"
+        x: 504.0
+        y: 152.0
+        w: 96.0
+        h: 32.0
+        text: "Rename"
+        variant: "secondary"
+      - id: "ungroup"
+        kind: "button"
+        x: 608.0
+        y: 152.0
+        w: 208.0
+        h: 32.0
+        text: "Ungroup (keep the pages)"
+        variant: "secondary"
+      - id: "page_add"
+        kind: "button"
+        x: 504.0
+        y: 192.0
+        w: 103.0
+        h: 32.0
+        text: "Add a page"
+        variant: "secondary"
+      - id: "page_add_window"
+        kind: "button"
+        x: 504.0
+        y: 232.0
+        w: 358.0
+        h: 32.0
+        text: "Add a page with the Rusty Suite window frame"
+        variant: "secondary"
+      - id: "zoom_out"
+        kind: "icon_button"
+        x: 504.0
+        y: 272.0
+        w: 32.0
+        h: 32.0
+        action: "Zoom out"
+      - id: "zoom_in"
+        kind: "icon_button"
+        x: 504.0
+        y: 312.0
+        w: 32.0
+        h: 32.0
+        action: "Zoom in"
+      - id: "fit"
+        kind: "button"
+        x: 504.0
+        y: 352.0
+        w: 96.0
+        h: 32.0
+        text: "Fit"
+        variant: "quiet"
+      - id: "snap"
+        kind: "checkbox"
+        x: 504.0
+        y: 392.0
+        w: 372.0
+        h: 24.0
+        text: "Snap to grid"
+      - id: "placing"
+        kind: "text"
+        x: 504.0
+        y: 422.0
+        w: 372.0
+        h: 17.0
+        text: "Click on the page to place: {kind} (Esc to cancel)"
+        variant: "caption"
+      - id: "placeholder"
+        kind: "placeholder"
+        x: 504.0
+        y: 445.0
+        w: 372.0
+        h: 240.0
+        text: "Canvas"
+  - id: "style"
+    title: "Style"
+    width: 1200.0
+    height: 720.0
+    notes: "From src/ui/style.rs (show): 12 components in code order; panels placed where the code puts them. Sizes are approximate."
+    group: "Screens"
+    elements:
+      - id: "header"
+        kind: "header"
+        x: 0.0
+        y: 0.0
+        w: 1200.0
+        h: 56.0
+        text: "Rusty Mockup"
+      - id: "menu"
+        kind: "sidebar"
+        x: 0.0
+        y: 56.0
+        w: 220.0
+        h: 638.0
+        items:
+          - "Design"
+          - "Style"
+          - "Preview"
+        value: 1.0
+      - id: "toolbar"
+        kind: "toolbar"
+        x: 220.0
+        y: 56.0
+        w: 980.0
+        h: 44.0
+        text: "Style"
+      - id: "status"
+        kind: "status_bar"
+        x: 0.0
+        y: 694.0
+        w: 1200.0
+        h: 26.0
+        text: "Ready"
+      - id: "style"
+        kind: "heading"
+        x: 244.0
+        y: 112.0
+        w: 932.0
+        h: 28.0
+        text: "Style"
+      - id: "style_export"
+        kind: "button"
+        x: 244.0
+        y: 146.0
+        w: 148.0
+        h: 32.0
+        text: "Export the style"
+        variant: "secondary"
+      - id: "style_import"
+        kind: "button"
+        x: 400.0
+        y: 146.0
+        w: 133.0
+        h: 32.0
+        text: "Import a style"
+        variant: "secondary"
+      - id: "reset"
+        kind: "button"
+        x: 541.0
+        y: 146.0
+        w: 156.0
+        h: 32.0
+        text: "Rusty Suite theme"
+        variant: "quiet"
+      - id: "intro"
+        kind: "text"
+        x: 244.0
+        y: 186.0
+        w: 932.0
+        h: 40.0
+        text: "Colours and sizes of the whole project (Rusty Suite theme by default). Each kind of element can have its own look, and each element can override it."
+        variant: "body"
+      - id: "card"
+        kind: "card"
+        x: 244.0
+        y: 232.0
+        w: 932.0
+        h: 186.0
+      - id: "table"
+        kind: "table"
+        x: 260.0
+        y: 248.0
+        w: 900.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "card_2"
+        kind: "card"
+        x: 244.0
+        y: 422.0
+        w: 932.0
+        h: 155.0
+      - id: "components"
+        kind: "heading"
+        x: 260.0
+        y: 438.0
+        w: 900.0
+        h: 28.0
+        text: "Look by kind of element"
+      - id: "components_help"
+        kind: "text"
+        x: 260.0
+        y: 472.0
+        w: 900.0
+        h: 17.0
+        text: "Choose a kind (buttons, sliders…) and give it its own colours or a background image."
+        variant: "caption"
+      - id: "select"
+        kind: "select"
+        x: 260.0
+        y: 495.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "radius"
+        kind: "checkbox"
+        x: 260.0
+        y: 535.0
+        w: 900.0
+        h: 24.0
+        text: "Corner radius"
+  - id: "preview"
+    title: "Preview"
+    width: 1200.0
+    height: 720.0
+    notes: "From src/ui/preview.rs (show): 7 components in code order; panels placed where the code puts them. Sizes are approximate."
+    group: "Screens"
+    elements:
+      - id: "header"
+        kind: "header"
+        x: 0.0
+        y: 0.0
+        w: 1200.0
+        h: 56.0
+        text: "Rusty Mockup"
+      - id: "menu"
+        kind: "sidebar"
+        x: 0.0
+        y: 56.0
+        w: 220.0
+        h: 638.0
+        items:
+          - "Design"
+          - "Style"
+          - "Preview"
+        value: 2.0
+      - id: "toolbar"
+        kind: "toolbar"
+        x: 220.0
+        y: 56.0
+        w: 980.0
+        h: 44.0
+        text: "Preview"
+      - id: "status"
+        kind: "status_bar"
+        x: 0.0
+        y: 694.0
+        w: 1200.0
+        h: 26.0
+        text: "Ready"
+      - id: "back"
+        kind: "icon_button"
+        x: 244.0
+        y: 112.0
+        w: 32.0
+        h: 32.0
+        action: "Back"
+      - id: "text_field"
+        kind: "text_field"
+        x: 244.0
+        y: 152.0
+        w: 360.0
+        h: 32.0
+      - id: "rename"
+        kind: "button"
+        x: 244.0
+        y: 192.0
+        w: 96.0
+        h: 32.0
+        text: "Rename"
+        variant: "secondary"
+      - id: "ungroup"
+        kind: "button"
+        x: 348.0
+        y: 192.0
+        w: 208.0
+        h: 32.0
+        text: "Ungroup (keep the pages)"
+        variant: "secondary"
+      - id: "page_add"
+        kind: "button"
+        x: 564.0
+        y: 192.0
+        w: 103.0
+        h: 32.0
+        text: "Add a page"
+        variant: "secondary"
+      - id: "page_add_window"
+        kind: "button"
+        x: 675.0
+        y: 192.0
+        w: 358.0
+        h: 32.0
+        text: "Add a page with the Rusty Suite window frame"
+        variant: "secondary"
+      - id: "help"
+        kind: "text"
+        x: 244.0
+        y: 232.0
+        w: 932.0
+        h: 17.0
+        text: "Elements with a link open their page; hover an element to read what it does."
+        variant: "caption"
+  - id: "dialog_ask_save"
+    title: "Dialog: Unsaved changes"
+    width: 520.0
+    height: 240.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 240.0
+        text: "Unsaved changes"
+        items:
+          - "OK"
+      - id: "text"
+        kind: "text"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 20.0
+        text: "{name} has unsaved changes. Save them first?"
+        variant: "body"
+      - id: "save"
+        kind: "button"
+        x: 24.0
+        y: 90.0
+        w: 96.0
+        h: 32.0
+        text: "Save"
+        variant: "primary"
+      - id: "discard"
+        kind: "button"
+        x: 128.0
+        y: 90.0
+        w: 103.0
+        h: 32.0
+        text: "Don't save"
+        variant: "destructive"
+  - id: "dialog_settings"
+    title: "Dialog: Settings"
+    width: 520.0
+    height: 604.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 604.0
+        text: "Settings"
+        items:
+          - "OK"
+      - id: "check_updates"
+        kind: "toggle"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 28.0
+        text: "Check for updates"
+      - id: "update_check_now"
+        kind: "button"
+        x: 24.0
+        y: 98.0
+        w: 96.0
+        h: 32.0
+        variant: "secondary"
+      - id: "snap"
+        kind: "toggle"
+        x: 24.0
+        y: 138.0
+        w: 472.0
+        h: 28.0
+        text: "Snap to grid"
+      - id: "grid"
+        kind: "toggle"
+        x: 24.0
+        y: 172.0
+        w: 472.0
+        h: 28.0
+        text: "Grid step"
+      - id: "title"
+        kind: "heading"
+        x: 24.0
+        y: 206.0
+        w: 472.0
+        h: 28.0
+        text: "File explorer"
+      - id: "open_with"
+        kind: "toggle"
+        x: 24.0
+        y: 240.0
+        w: 472.0
+        h: 28.0
+        text: "Offer Rusty Mockup in « Open with »"
+      - id: "verb"
+        kind: "toggle"
+        x: 24.0
+        y: 274.0
+        w: 472.0
+        h: 28.0
+        text: "Right-click « Open with Rusty Mockup »"
+      - id: "make_default"
+        kind: "button"
+        x: 24.0
+        y: 308.0
+        w: 230.0
+        h: 32.0
+        text: "Make it the default program"
+        variant: "secondary"
+      - id: "about"
+        kind: "heading"
+        x: 24.0
+        y: 348.0
+        w: 472.0
+        h: 28.0
+        text: "About"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 382.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+  - id: "dialog_explorer_question"
+    title: "Dialog: Open your mockups with Rusty Mockup?"
+    width: 520.0
+    height: 266.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 266.0
+        text: "Open your mockups with Rusty Mockup?"
+        items:
+          - "OK"
+      - id: "question_text"
+        kind: "text"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 60.0
+        text: "Choose how Rusty Mockup fits into the file explorer for its files (.rmock mockups, .rmstyle styles). You can change your mind at any time in Settings › File explorer."
+        variant: "body"
+      - id: "card"
+        kind: "card"
+        x: 24.0
+        y: 130.0
+        w: 472.0
+        h: 68.0
+      - id: "question_later"
+        kind: "button"
+        x: 40.0
+        y: 146.0
+        w: 118.0
+        h: 32.0
+        text: "Ask me later"
+        variant: "quiet"

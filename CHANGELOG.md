@@ -8,6 +8,15 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-22
+
+### Ajouté
+- Pages en onglets comme un navigateur, rangés dans des groupes nommés et colorés qu'un clic replie ou déplie ; clic droit sur un onglet : dupliquer, déplacer, ranger dans un groupe, supprimer ; sur un groupe : renommer, couleur, dissoudre. Mêmes onglets dans l'aperçu.
+- Prise en charge des fichiers de Rusty Mockup par l'explorateur : « Ouvrir avec » et clic droit pour les maquettes `.rmock` et les styles `.rmstyle`, demande pour devenir le programme par défaut (question au premier lancement, réglages dans les paramètres). Ouvrir un style l'applique au projet affiché (annulable).
+
+### Modifié
+- La liste des pages du panneau de gauche est remplacée par la barre d'onglets.
+
 ## [0.2.0] - 2026-12-22
 
 ### Ajouté

@@ -13,6 +13,7 @@
 mod app;
 mod codegen;
 mod doc;
+mod explorer;
 mod export;
 mod lang;
 mod library;
