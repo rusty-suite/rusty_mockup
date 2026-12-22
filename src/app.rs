@@ -42,6 +42,9 @@ pub struct Settings {
     /// Question « ouvrir les maquettes avec Rusty Mockup ? » déjà posée.
     #[serde(default)]
     pub explorer_asked: bool,
+    /// Comptes ou dépôts GitHub consultés récemment (« Ouvrir depuis GitHub »).
+    #[serde(default)]
+    pub recent_sources: Vec<String>,
 }
 
 fn yes() -> bool {
@@ -54,7 +57,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new() }
     }
 }
 
@@ -80,6 +83,9 @@ pub const SECTIONS: [(Section, &str, &str); 3] = [
 pub enum Pending {
     New,
     Open(PathBuf),
+    /// Copie locale d'un fichier en ligne : ouverte comme nouveau document (l'original
+    /// n'est jamais réécrit), avec sa provenance.
+    OpenCopy(PathBuf, String),
     Browse,
     Quit,
 }
@@ -109,6 +115,8 @@ pub struct App {
     pub page: usize,
     pub canvas: crate::ui::canvas::State,
     pub preview: crate::ui::preview::State,
+    /// Fenêtre « Ouvrir depuis GitHub ».
+    pub github: crate::ui::online::State,
     /// Textures des images du projet : (texture, révision du document).
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     /// Composants réutilisables (communs à tous les projets).
@@ -170,6 +178,7 @@ impl App {
             page: 0,
             canvas: Default::default(),
             preview: Default::default(),
+            github: Default::default(),
             textures: Default::default(),
             library: Default::default(),
             pending: None,
@@ -297,6 +306,12 @@ impl App {
         match p {
             Pending::New => self.set_doc(Doc::new(Project::default())),
             Pending::Open(path) => self.open_now(&path),
+            Pending::OpenCopy(path, label) => {
+                self.open_now(&path);
+                // Sans chemin : « Enregistrer » demande où ranger sa propre version.
+                self.doc.path = None;
+                self.toasts.push(Tone::Info, self.lang.t("online.copy_opened"), label);
+            }
             Pending::Browse => {
                 let filter = self.lang.t("file.projects");
                 if let Some(path) = self.file_dialog().add_filter(filter, &[crate::model::EXTENSION, "yaml", "yml", "json"]).pick_file() {
@@ -538,6 +553,7 @@ impl eframe::App for App {
         }
         self.zones.begin_frame(ctx);
         self.poll_kit(ctx);
+        crate::ui::online::poll(self, ctx);
         self.handle_drop(ctx);
 
         let languages = self.lang.tf("kit.languages_count", &[("count", &rusty_core::lang::STEMS.len().to_string())]);
@@ -578,6 +594,7 @@ impl eframe::App for App {
             Section::Preview => ui_kit::content(ctx, false, |ui| crate::ui::preview::show(self, ui)),
         }
         crate::ui::settings::explorer_question(self, ctx);
+        crate::ui::online::window(self, ctx);
         self.kit_windows(ctx);
         self.save_question(ctx);
         self.toasts.show(ctx);

@@ -18,6 +18,7 @@ mod export;
 mod lang;
 mod library;
 mod model;
+mod online;
 mod render;
 mod ui;
 

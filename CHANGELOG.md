@@ -8,6 +8,9 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Ajouté
+- « Ouvrir depuis GitHub » : un compte (`rusty-suite`) ou un dépôt (`rusty-suite/rusty_photo`) liste ses maquettes `.rmock` et ses styles `.rmstyle` ; un clic en fait une copie locale (images comprises) dans le dossier du programme et l'ouvre comme nouveau document, l'original n'est jamais modifié. Listes demandées de façon conditionnelle et gardées (hors quota de GitHub quand rien n'a changé), sources récentes mémorisées.
+
 ## [0.3.0] - 2026-12-22
 
 ### Ajouté

@@ -24,6 +24,8 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
   propre à chaque sorte d'élément ou à un élément (couleurs, arrondi, image de fond) ;
   **import / export de styles** (`.rmstyle`).
 - **Images** importées (PNG, JPEG, WebP, GIF, BMP) : éléments image ou fonds.
+- **Ouvrir depuis GitHub** : un compte ou un dépôt liste ses maquettes et styles ; un clic
+  en ouvre une copie locale (l'original n'est jamais modifié).
 - **Aperçu** cliquable : les liens mènent d'une page à l'autre, le survol montre ce que
   fait chaque élément.
 - **Aller vite** : cadre de fenêtre Rusty Suite en un clic, liste des éléments de la page,
