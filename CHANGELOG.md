@@ -8,6 +8,8 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-22
+
 ### Ajouté
 - « Ouvrir depuis GitHub » : comptes et dépôts enregistrés (étoile pour ajouter, croix pour retirer), à part des sources récentes.
 
