@@ -8,6 +8,12 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Ajouté
+- Cadre de fenêtre Rusty Suite en un clic (en-tête, menu latéral, barre d'outils, barre d'état), pour une nouvelle page ou la page affichée.
+- Liste des éléments de la page : choisir, sélection multiple, avancer ou reculer d'un cran.
+- Bibliothèque de composants réutilisables dans tous les projets : enregistrer une sélection, la poser d'un clic (identifiants rendus uniques).
+- Export d'un squelette de code Rust / egui : une fonction par page, éléments dans l'ordre de lecture avec l'appel du kit, la clé de langue, l'action et la page ouverte, puis les textes anglais du fichier de langue.
+
 ## [0.1.0] - 2026-12-22
 
 ### Ajouté

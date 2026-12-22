@@ -108,6 +108,8 @@ pub struct App {
     pub preview: crate::ui::preview::State,
     /// Textures des images du projet : (texture, révision du document).
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
+    /// Composants réutilisables (communs à tous les projets).
+    pub library: crate::library::Library,
     /// Action demandée, en attente (question d'enregistrement éventuelle).
     pub pending: Option<Pending>,
     pub ask_save: bool,
@@ -122,6 +124,7 @@ impl App {
         let mut logo = Logo::new(LogoAnim::Scan);
         logo.play_launch(0.0);
         let mut app = Self::base(lang, work_dir, settings, args_rx, logo);
+        app.library = crate::library::Library::load(&app.work_dir);
         app.net_rx = Some(rusty_core::net::check_in_background(user_agent()));
         app.online = None;
         if let Some(v) = rolled_back {
@@ -159,6 +162,7 @@ impl App {
             canvas: Default::default(),
             preview: Default::default(),
             textures: Default::default(),
+            library: Default::default(),
             pending: None,
             ask_save: false,
             allow_close: false,

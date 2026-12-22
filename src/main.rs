@@ -11,9 +11,11 @@
 // =============================================================================
 
 mod app;
+mod codegen;
 mod doc;
 mod export;
 mod lang;
+mod library;
 mod model;
 mod render;
 mod ui;

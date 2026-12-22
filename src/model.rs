@@ -460,6 +460,35 @@ impl Page {
         Page { id: id.into(), title: title.into(), width: 1200.0, height: 720.0, notes: String::new(), elements: Vec::new() }
     }
 
+    /// Cadre standard d'une fenêtre Rusty Suite : en-tête, menu latéral, barre d'outils et
+    /// barre d'état, à la taille de la page (posés sous les éléments existants).
+    pub fn add_window_frame(&mut self) {
+        let (w, h) = (self.width, self.height);
+        let parts = [
+            (Kind::Header, 0.0, 0.0, w, 56.0),
+            (Kind::Sidebar, 0.0, 56.0, 220.0, h - 56.0 - 26.0),
+            (Kind::Toolbar, 220.0, 56.0, w - 220.0, 44.0),
+            (Kind::StatusBar, 0.0, h - 26.0, w, 26.0),
+        ];
+        // Ordre : en-tête, menu, barre d'outils, barre d'état, puis ce qui existait déjà.
+        let mut frame: Vec<Element> = parts
+            .iter()
+            .map(|&(k, x, y, ew, eh)| {
+                let mut e = Element::new(k, self.new_id(k), x, y);
+                (e.w, e.h) = (ew, eh.max(8.0));
+                e
+            })
+            .collect();
+        frame.append(&mut self.elements);
+        self.elements = frame;
+    }
+
+    /// Zone libre sous le cadre standard (pour poser le contenu).
+    pub fn content_origin(&self) -> (f32, f32) {
+        let has = |k: Kind| self.elements.iter().any(|e| e.kind == k);
+        (if has(Kind::Sidebar) { 244.0 } else { 24.0 }, if has(Kind::Toolbar) { 124.0 } else if has(Kind::Header) { 80.0 } else { 24.0 })
+    }
+
     /// Identifiant libre pour un nouvel élément de sorte `kind` (`button_1`, `button_2`…).
     pub fn new_id(&self, kind: Kind) -> String {
         (1..).map(|n| format!("{}_{n}", kind.name())).find(|id| !self.elements.iter().any(|e| &e.id == id)).expect("identifiant libre")
@@ -589,6 +618,20 @@ mod tests {
                 assert!(p.pages.iter().any(|pg| &pg.id == l), "lien vers {l}");
             }
         }
+    }
+
+    #[test]
+    fn window_frame_fills_the_page_without_overlap() {
+        let mut p = Page::new("p", "P");
+        p.elements.push(Element::new(Kind::Button, "ok".into(), 300.0, 200.0));
+        p.add_window_frame();
+        let kinds: Vec<Kind> = p.elements.iter().map(|e| e.kind).collect();
+        assert_eq!(kinds, vec![Kind::Header, Kind::Sidebar, Kind::Toolbar, Kind::StatusBar, Kind::Button]);
+        let status = &p.elements[3];
+        assert_eq!(status.y + status.h, p.height);
+        let side = &p.elements[1];
+        assert_eq!(side.y + side.h, status.y, "menu entre en-tête et barre d'état");
+        assert_eq!(p.content_origin(), (244.0, 124.0));
     }
 
     #[test]

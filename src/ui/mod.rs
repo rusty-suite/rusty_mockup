@@ -23,6 +23,7 @@ pub enum FileAction {
     ExportYaml,
     ExportJson,
     ExportHtml,
+    ExportRust,
     ImportImage,
     ImportStyle,
     ExportStyle,
@@ -40,6 +41,7 @@ pub fn file_toolbar(app: &App, ui: &mut egui::Ui) -> Option<FileAction> {
             ("export.yaml", FileAction::ExportYaml),
             ("export.json", FileAction::ExportJson),
             ("export.html", FileAction::ExportHtml),
+            ("export.rust", FileAction::ExportRust),
             ("export.save_as", FileAction::SaveAs),
             ("export.style_import", FileAction::ImportStyle),
             ("export.style_export", FileAction::ExportStyle),
@@ -99,6 +101,11 @@ pub fn run_file_action(app: &mut App, _ctx: &egui::Context, a: FileAction) {
             let text = crate::export::spec_json(&app.doc.project);
             let name = format!("{}.spec.json", app.doc.project.name);
             write_export(app, text, &name, "json");
+        }
+        FileAction::ExportRust => {
+            let text = Ok(crate::codegen::rust(&app.doc.project));
+            let name = format!("{}_ui.rs", app.doc.project.name.to_lowercase().replace(' ', "_"));
+            write_export(app, text, &name, "rs");
         }
         FileAction::ExportHtml => {
             let doc = &app.doc;

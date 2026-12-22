@@ -24,7 +24,10 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
 - **Images** importées (PNG, JPEG, WebP, GIF, BMP) : éléments image ou fonds.
 - **Aperçu** cliquable : les liens mènent d'une page à l'autre, le survol montre ce que
   fait chaque élément.
-- **Exports** : spécification YAML ou JSON (projet + composant de la charte de chaque
+- **Aller vite** : cadre de fenêtre Rusty Suite en un clic, liste des éléments de la page,
+  **bibliothèque de composants** réutilisables d'un projet à l'autre.
+- **Exports** : squelette de code **Rust / egui** (une fonction par page, appels du kit,
+  clés de langue et textes anglais), spécification YAML ou JSON (projet + composant de la charte de chaque
   élément), page web HTML autonome (images incluses, liens entre pages).
 - 7 langues (EN, FR, DE, IT, CH-fr, CH-de, CH-it), interface Rusty Suite, mise à jour
   intégrée avec contrôle SHA-256 et retour arrière automatique.
