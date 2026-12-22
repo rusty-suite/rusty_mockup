@@ -52,6 +52,9 @@ fn page_and_project(app: &mut App, ui: &mut egui::Ui, page_i: usize) {
             }
         }
     });
+    if !page.elements.iter().any(|e| e.kind == Kind::Header) && ui_kit::button_icon(ui, ph::LAYOUT, &lang.t("props.add_frame"), ButtonKind::Secondary).on_hover_text(lang.t("props.add_frame_tip")).clicked() {
+        page.add_window_frame();
+    }
     ui.label(Text::Label.rich(lang.t("props.notes")).color(tk::TEXT_SECONDARY));
     ui.add(egui::TextEdit::multiline(&mut page.notes).desired_rows(3).hint_text(lang.t("props.page_notes_hint")).desired_width(f32::INFINITY));
     if page != app.doc.project.pages[page_i] {
@@ -171,6 +174,7 @@ fn element(app: &mut App, ui: &mut egui::Ui, page_i: usize, i: usize) {
     ui.separator();
     look(ui, &lang, &mut e.style);
     ui.separator();
+    save_component(app, ui, page_i, &[i]);
     let mut order = None;
     let mut delete = false;
     ui.horizontal_wrapped(|ui| {
@@ -204,6 +208,28 @@ fn element(app: &mut App, ui: &mut egui::Ui, page_i: usize, i: usize) {
         app.doc.project.pages[page_i].elements.remove(i);
         app.canvas.selection.clear();
     }
+}
+
+/// « Enregistrer comme composant » : la sélection rejoint la bibliothèque.
+fn save_component(app: &mut App, ui: &mut egui::Ui, page_i: usize, sel: &[usize]) {
+    let lang = app.lang.clone();
+    let id = ui.id().with("component_name");
+    let mut name: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    let mut save = false;
+    ui.horizontal(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut name).hint_text(lang.t("props.component_name")).desired_width(140.0));
+        ui.add_enabled_ui(!name.trim().is_empty(), |ui| {
+            save = ui_kit::button_icon(ui, ph::STACK, &lang.t("props.component_save"), ButtonKind::Secondary).clicked();
+        });
+    });
+    if save {
+        let els: Vec<crate::model::Element> = sel.iter().filter_map(|&i| app.doc.project.pages[page_i].elements.get(i).cloned()).collect();
+        app.library.add(name.trim(), &els);
+        super::design::save_library(app);
+        app.toasts.push(rusty_ui::Tone::Success, lang.t("props.component_saved"), name.trim().to_string());
+        name.clear();
+    }
+    ui.data_mut(|d| d.insert_temp(id, name));
 }
 
 /// Apparence propre (couleurs, arrondi) : chaque valeur peut être activée ou laissée au
@@ -253,6 +279,7 @@ fn several(app: &mut App, ui: &mut egui::Ui, page_i: usize, sel: &[usize]) {
             }
         }
     });
+    save_component(app, ui, page_i, sel);
     let delete = ui_kit::button_icon(ui, ph::TRASH, &lang.t("props.delete"), ButtonKind::Destructive).clicked();
     if let Some(o) = op {
         app.doc.checkpoint();
