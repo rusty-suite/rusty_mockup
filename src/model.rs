@@ -35,8 +35,24 @@ pub struct Project {
     /// Images du projet (fichiers dans le dossier `<projet>_assets` à côté du `.rmock`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assets: Vec<Asset>,
+    /// Groupes d'onglets (comme dans un navigateur) : nom, couleur, replié ou non.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<Group>,
     pub pages: Vec<Page>,
 }
+
+/// Groupe d'onglets de pages (« Écrans », « Boîtes de dialogue », « États »…).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Group {
+    pub name: String,
+    /// Couleur `#rrggbb` de la pastille et du trait des onglets.
+    pub color: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub collapsed: bool,
+}
+
+/// Couleurs proposées pour les groupes (lisibles sur fond sombre).
+pub const GROUP_COLORS: [&str; 8] = ["#60a5fa", "#f87171", "#fbbf24", "#34d399", "#a78bfa", "#f472b6", "#22d3ee", "#fb923c"];
 
 /// Image importée.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,6 +74,9 @@ pub struct Page {
     /// Ce que fait l'écran, comportements à respecter (pour qui code).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
+    /// Groupe d'onglets (`Group::name`) ; vide : hors groupe.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
     #[serde(default)]
     pub elements: Vec<Element>,
 }
@@ -451,13 +470,13 @@ impl Default for Style {
 
 impl Default for Project {
     fn default() -> Self {
-        Project { format: FORMAT, name: "New program".into(), description: String::new(), style: Style::default(), assets: Vec::new(), pages: vec![Page::new("main", "Main window")] }
+        Project { format: FORMAT, name: "New program".into(), description: String::new(), style: Style::default(), assets: Vec::new(), groups: Vec::new(), pages: vec![Page::new("main", "Main window")] }
     }
 }
 
 impl Page {
     pub fn new(id: &str, title: &str) -> Page {
-        Page { id: id.into(), title: title.into(), width: 1200.0, height: 720.0, notes: String::new(), elements: Vec::new() }
+        Page { id: id.into(), title: title.into(), width: 1200.0, height: 720.0, notes: String::new(), group: String::new(), elements: Vec::new() }
     }
 
     /// Cadre standard d'une fenêtre Rusty Suite : en-tête, menu latéral, barre d'outils et
@@ -499,6 +518,38 @@ impl Project {
     /// Identifiant libre pour une nouvelle page.
     pub fn new_page_id(&self) -> String {
         (1..).map(|n| format!("page_{n}")).find(|id| !self.pages.iter().any(|p| &p.id == id)).expect("identifiant libre")
+    }
+
+    /// Onglets dans l'ordre d'affichage : pages hors groupe, puis chaque groupe (dans
+    /// l'ordre des groupes) avec ses pages. Chaque entrée : (groupe ou None, index des
+    /// pages). Une page dont le groupe n'existe plus est rangée hors groupe.
+    pub fn tabs(&self) -> Vec<(Option<usize>, Vec<usize>)> {
+        let in_group = |p: &Page| self.groups.iter().position(|g| g.name == p.group);
+        let mut out = vec![(None, (0..self.pages.len()).filter(|&i| in_group(&self.pages[i]).is_none()).collect::<Vec<_>>())];
+        for (g, grp) in self.groups.iter().enumerate() {
+            out.push((Some(g), (0..self.pages.len()).filter(|&i| self.pages[i].group == grp.name).collect()));
+        }
+        out
+    }
+
+    /// Groupe `name` (créé avec la couleur suivante s'il n'existe pas) ; renvoie son index.
+    pub fn ensure_group(&mut self, name: &str) -> usize {
+        if let Some(i) = self.groups.iter().position(|g| g.name == name) {
+            return i;
+        }
+        let color = GROUP_COLORS[self.groups.len() % GROUP_COLORS.len()].to_string();
+        self.groups.push(Group { name: name.to_string(), color, collapsed: false });
+        self.groups.len() - 1
+    }
+
+    /// Supprime un groupe : ses pages restent, hors groupe.
+    pub fn ungroup(&mut self, g: usize) {
+        if g < self.groups.len() {
+            let name = self.groups.remove(g).name;
+            for p in self.pages.iter_mut().filter(|p| p.group == name) {
+                p.group.clear();
+            }
+        }
     }
 
     pub fn asset(&self, id: &str) -> Option<&Asset> {
@@ -618,6 +669,33 @@ mod tests {
                 assert!(p.pages.iter().any(|pg| &pg.id == l), "lien vers {l}");
             }
         }
+    }
+
+    #[test]
+    fn tabs_follow_groups_like_a_browser() {
+        let mut p = Project::default();
+        p.pages.push(Page::new("d1", "Settings"));
+        p.pages.push(Page::new("s2", "Editor"));
+        p.pages.push(Page::new("d2", "Export"));
+        let dialogs = p.ensure_group("Dialogs");
+        let screens = p.ensure_group("Screens");
+        assert_eq!(p.ensure_group("Dialogs"), dialogs, "pas de doublon");
+        assert_ne!(p.groups[0].color, p.groups[1].color);
+        p.pages[1].group = "Dialogs".into();
+        p.pages[3].group = "Dialogs".into();
+        p.pages[2].group = "Screens".into();
+        let tabs = p.tabs();
+        assert_eq!(tabs, vec![(None, vec![0]), (Some(dialogs), vec![1, 3]), (Some(screens), vec![2])]);
+        // Supprimer un groupe garde ses pages, hors groupe.
+        p.ungroup(dialogs);
+        assert_eq!(p.tabs()[0], (None, vec![0, 1, 3]));
+        // Ancien fichier sans groupes : tout hors groupe ; le YAML reste sans champ inutile.
+        let text = Project::default().to_yaml().unwrap();
+        assert!(!text.contains("groups") && !text.contains("group:"));
+        let mut q = Project::default();
+        q.ensure_group("Screens");
+        q.pages[0].group = "Screens".into();
+        assert_eq!(Project::from_text(&q.to_yaml().unwrap()).unwrap(), q);
     }
 
     #[test]

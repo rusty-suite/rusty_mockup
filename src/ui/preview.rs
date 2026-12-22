@@ -15,16 +15,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.lang.clone();
     let n = app.doc.project.pages.len();
     app.preview.page = app.preview.page.min(n - 1);
-    ui.horizontal_wrapped(|ui| {
+    ui.horizontal(|ui| {
         if !app.preview.history.is_empty() && rusty_ui::icon_button(ui, ph::ARROW_LEFT, &lang.t("preview.back")).clicked() {
             app.preview.page = app.preview.history.pop().unwrap_or(0);
         }
-        for i in 0..n {
-            let title = app.doc.project.pages[i].title.clone();
-            if ui.selectable_label(app.preview.page == i, Text::Label.rich(title)).clicked() && app.preview.page != i {
+        // Mêmes onglets et groupes que le plan de travail (sans modification).
+        match super::tabs::bar(app, ui, app.preview.page, false) {
+            Some(super::tabs::TabAction::Select(i)) if i != app.preview.page => {
                 app.preview.history.push(app.preview.page);
                 app.preview.page = i;
             }
+            Some(a @ super::tabs::TabAction::ToggleGroup(_)) => {
+                super::tabs::apply(app, a, app.preview.page);
+            }
+            _ => {}
         }
     });
     ui.label(Text::Caption.rich(lang.t("preview.help")).color(tk::TEXT_MUTED));

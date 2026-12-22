@@ -39,6 +39,9 @@ pub struct Settings {
     pub snap: bool,
     #[serde(default = "default_grid")]
     pub grid: f32,
+    /// Question « ouvrir les maquettes avec Rusty Mockup ? » déjà posée.
+    #[serde(default)]
+    pub explorer_asked: bool,
 }
 
 fn yes() -> bool {
@@ -51,7 +54,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0 }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false }
     }
 }
 
@@ -113,6 +116,8 @@ pub struct App {
     /// Action demandée, en attente (question d'enregistrement éventuelle).
     pub pending: Option<Pending>,
     pub ask_save: bool,
+    /// Question de l'explorateur remise au prochain lancement (« Plus tard »).
+    pub explorer_later: bool,
     allow_close: bool,
 }
 
@@ -134,6 +139,10 @@ impl App {
         if let Some(p) = open {
             app.open_now(&p);
         }
+        // Inscriptions de l'explorateur remises à jour (programme portable : il a pu
+        // changer de dossier), sans ralentir l'ouverture.
+        let tr = app.lang.clone();
+        std::thread::spawn(move || crate::explorer::refresh(&tr));
         app
     }
 
@@ -165,6 +174,7 @@ impl App {
             library: Default::default(),
             pending: None,
             ask_save: false,
+            explorer_later: false,
             allow_close: false,
         }
     }
@@ -175,7 +185,9 @@ impl App {
         ui_kit::install(ctx);
         let lang = lang::load(&work_dir, "EN_en");
         let (_tx, args_rx) = mpsc::channel();
-        Self::base(lang, work_dir, Settings::default(), args_rx, Logo::new(LogoAnim::Scan))
+        // Jamais de question ni d'écriture dans l'explorateur pendant les tests.
+        let settings = Settings { explorer_asked: true, ..Settings::default() };
+        Self::base(lang, work_dir, settings, args_rx, Logo::new(LogoAnim::Scan))
     }
 
     pub fn save_settings(&self) {
@@ -221,6 +233,20 @@ impl App {
     }
 
     pub fn open_now(&mut self, path: &Path) {
+        // Fichier de style : appliqué au projet affiché (annulable), le projet reste ouvert.
+        if crate::explorer::is_style_file(path) {
+            match std::fs::read_to_string(path).map_err(|e| e.to_string()).and_then(|t| crate::model::Style::from_text(&t)) {
+                Ok(s) => {
+                    self.doc.set_style(s);
+                    self.section = Section::Style;
+                    self.toasts.push(Tone::Success, self.lang.t("export.style_imported"), String::new());
+                }
+                Err(e) => {
+                    self.toasts.push(Tone::Error, self.lang.t("file.open_failed"), e);
+                }
+            }
+            return;
+        }
         match Doc::open(path) {
             Ok(d) => {
                 self.set_doc(d);
@@ -420,7 +446,12 @@ impl App {
         let forwarded: Vec<Vec<String>> = self.args_rx.try_iter().collect();
         if !forwarded.is_empty() {
             if let Some(p) = forwarded.into_iter().flatten().map(PathBuf::from).find(|p| p.is_file()) {
-                self.request(Pending::Open(p));
+                // Un style s'applique au projet ouvert ; un projet le remplace (après question).
+                if crate::explorer::is_style_file(&p) {
+                    self.open_now(&p);
+                } else {
+                    self.request(Pending::Open(p));
+                }
             }
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
@@ -487,7 +518,9 @@ impl App {
         let files: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
         for f in files {
             let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-            if [crate::model::EXTENSION, "yaml", "yml", "json"].contains(&ext.as_str()) {
+            if ext == crate::model::STYLE_EXTENSION {
+                self.open_now(&f);
+            } else if [crate::model::EXTENSION, "yaml", "yml", "json"].contains(&ext.as_str()) {
                 self.request(Pending::Open(f));
             } else {
                 crate::ui::import_image_file(self, &f);
@@ -544,6 +577,7 @@ impl eframe::App for App {
             Section::Style => ui_kit::content(ctx, false, |ui| crate::ui::style::show(self, ui)),
             Section::Preview => ui_kit::content(ctx, false, |ui| crate::ui::preview::show(self, ui)),
         }
+        crate::ui::settings::explorer_question(self, ctx);
         self.kit_windows(ctx);
         self.save_question(ctx);
         self.toasts.show(ctx);
