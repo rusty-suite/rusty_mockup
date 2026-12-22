@@ -8,6 +8,17 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-22
+
+### Ajouté
+- « Ouvrir depuis GitHub » : comptes et dépôts enregistrés (étoile pour ajouter, croix pour retirer), à part des sources récentes.
+
+### Modifié
+- Le champ du compte ou du dépôt est vide au départ (aucune source imposée).
+
+### Corrigé
+- Les maquettes encore sur la branche de travail `dev` d'un dépôt n'apparaissaient pas : elles sont listées, marquées « dev » (la version publiée est préférée quand un fichier est sur les deux branches).
+
 ## [0.4.0] - 2026-12-22
 
 ### Ajouté
