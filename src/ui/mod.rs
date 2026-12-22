@@ -3,6 +3,7 @@
 
 pub mod canvas;
 pub mod design;
+pub mod online;
 pub mod preview;
 pub mod props;
 pub mod settings;
@@ -26,6 +27,7 @@ pub enum FileAction {
     ExportHtml,
     ExportRust,
     ImportImage,
+    OpenOnline,
     ImportStyle,
     ExportStyle,
     Undo,
@@ -59,6 +61,7 @@ pub fn file_toolbar(app: &App, ui: &mut egui::Ui) -> Option<FileAction> {
         }
     };
     b(ui, ph::IMAGE, "file.import_image", FileAction::ImportImage);
+    b(ui, ph::GITHUB_LOGO, "file.open_online", FileAction::OpenOnline);
     ui.add_enabled_ui(app.doc.can_redo(), |ui| b(ui, ph::ARROW_CLOCKWISE, "file.redo", FileAction::Redo));
     ui.add_enabled_ui(app.doc.can_undo(), |ui| b(ui, ph::ARROW_COUNTER_CLOCKWISE, "file.undo", FileAction::Undo));
     b(ui, ph::FLOPPY_DISK, "file.save", FileAction::Save);
@@ -88,6 +91,7 @@ pub fn run_file_action(app: &mut App, _ctx: &egui::Context, a: FileAction) {
             }
         }
         FileAction::ImportStyle => import_style(app),
+        FileAction::OpenOnline => app.github.open = true,
         FileAction::ExportStyle => {
             let text = app.doc.project.style.to_yaml();
             let name = format!("{}.{STYLE_EXTENSION}", app.doc.project.style.name);

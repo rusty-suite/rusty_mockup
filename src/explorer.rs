@@ -10,7 +10,7 @@
 
 use crate::app::{APP_ID, APP_NAME};
 use crate::model::{EXTENSION, STYLE_EXTENSION};
-use rusty_core::shell::{FileType, Verb};
+use rusty_core::shell::{DocumentType, FileType, Verb};
 use rusty_core::Lang;
 use std::path::PathBuf;
 
@@ -26,9 +26,24 @@ fn mimes() -> Vec<String> {
     vec![MIME_PROJECT.into(), MIME_STYLE.into()]
 }
 
-/// Rusty Mockup comme programme de ses fichiers (« Ouvrir avec »).
+/// Numéros des icônes de document dans les ressources de l'exe (voir `build.rs`).
+const ICON_PROJECT: u16 = 2;
+const ICON_STYLE: u16 = 3;
+
+/// Rusty Mockup comme programme de ses fichiers (« Ouvrir avec »), chacun avec son icône
+/// de document (feuille à coin plié, distincte de l'icône du programme).
 pub fn file_type(lang: &Lang) -> FileType {
-    FileType { app_id: APP_ID.into(), app_name: APP_NAME.into(), description: lang.t("explorer.type"), extensions: extensions(), mime_types: mimes() }
+    FileType {
+        app_id: APP_ID.into(),
+        app_name: APP_NAME.into(),
+        description: lang.t("explorer.type"),
+        extensions: extensions(),
+        mime_types: mimes(),
+        documents: vec![
+            DocumentType { extension: format!(".{EXTENSION}"), mime_type: MIME_PROJECT.into(), description: lang.t("explorer.type_project"), icon_resource: ICON_PROJECT, icon_png: include_bytes!("../assets/doc/doc-rmock-256.png") },
+            DocumentType { extension: format!(".{STYLE_EXTENSION}"), mime_type: MIME_STYLE.into(), description: lang.t("explorer.type_style"), icon_resource: ICON_STYLE, icon_png: include_bytes!("../assets/doc/doc-rmstyle-256.png") },
+        ],
+    }
 }
 
 /// Clic droit « Ouvrir avec Rusty Mockup ».
@@ -95,5 +110,8 @@ mod tests {
         assert_eq!(open_verb(&lang).extensions, ft.extensions);
         assert!(is_style_file(std::path::Path::new("x/theme.RMSTYLE")));
         assert!(!is_style_file(std::path::Path::new("x/app.rmock")));
+        // Une icône de document par extension, distinctes de celle de l'exe (ressource 1).
+        assert_eq!(ft.documents.len(), 2);
+        assert!(ft.documents.iter().all(|d| d.icon_resource > 1 && d.icon_png.starts_with(b"\x89PNG")));
     }
 }

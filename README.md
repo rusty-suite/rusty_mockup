@@ -24,6 +24,8 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
   propre à chaque sorte d'élément ou à un élément (couleurs, arrondi, image de fond) ;
   **import / export de styles** (`.rmstyle`).
 - **Images** importées (PNG, JPEG, WebP, GIF, BMP) : éléments image ou fonds.
+- **Ouvrir depuis GitHub** : un compte ou un dépôt liste ses maquettes et styles ; un clic
+  en ouvre une copie locale (l'original n'est jamais modifié).
 - **Aperçu** cliquable : les liens mènent d'une page à l'autre, le survol montre ce que
   fait chaque élément.
 - **Aller vite** : cadre de fenêtre Rusty Suite en un clic, liste des éléments de la page,
@@ -35,9 +37,22 @@ curseurs, listes, tableaux…), on les montre, on les corrige, puis on exporte u
   intégrée avec contrôle SHA-256 et retour arrière automatique.
 - **Portable** : un seul exécutable ; réglages et journal dans `rusty_mockup-data` à côté.
 
+## Connecteur IA
+
+Un agent IA (Claude Code, goose, n8n…) peut travailler sur la maquette ouverte par MCP,
+sous vos yeux : chaque modification s'affiche, l'élément touché est sélectionné, et tout
+s'annule (Ctrl+Z). À activer dans les paramètres (désactivé par défaut) ; le bouton
+« Copier la commande Claude Code » donne la ligne à coller dans un terminal. Pour parler
+à l'IA, utilisez le mode vocal de votre client ou la dictée Windows (Win+H).
+
+Sécurité : écoute sur 127.0.0.1 seulement, jeton secret de 256 bits (gardé chiffré pour ce
+compte, renouvelable), en-têtes `Host` et `Origin` vérifiés, requêtes limitées, arguments
+validés ; l'agent n'a accès ni aux fichiers ni au système, seulement à la maquette.
+
 ## Fichiers
 
-Rusty Mockup peut s'inscrire dans l'explorateur (« Ouvrir avec », clic droit, programme
+Rusty Mockup peut s'inscrire dans l'explorateur (avec une icône de document propre à chaque
+type, distincte de l'icône du programme) (« Ouvrir avec », clic droit, programme
 par défaut) pour ses fichiers ; la question est posée une fois, au premier lancement.
 
 
