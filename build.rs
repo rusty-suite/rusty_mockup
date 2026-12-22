@@ -15,8 +15,15 @@ fn main() {
         }
         let mut file = std::fs::File::create(ico_path).expect("création de icon.ico");
         icon_dir.write(&mut file).expect("écriture de icon.ico");
+        // Icônes de document (fichiers .rmock et .rmstyle), distinctes de celle de l'exe :
+        // ressources 2 et 3, désignées par l'inscription dans l'explorateur (`exe,-2`).
+        for p in ["assets/doc/doc-rmock.ico", "assets/doc/doc-rmstyle.ico"] {
+            println!("cargo:rerun-if-changed={p}");
+        }
         winresource::WindowsResource::new()
             .set_icon(ico_path)
+            .set_icon_with_id("assets/doc/doc-rmock.ico", "2")
+            .set_icon_with_id("assets/doc/doc-rmstyle.ico", "3")
             .compile()
             .expect("ressources Windows");
     }

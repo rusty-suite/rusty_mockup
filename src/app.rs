@@ -42,6 +42,20 @@ pub struct Settings {
     /// Question « ouvrir les maquettes avec Rusty Mockup ? » déjà posée.
     #[serde(default)]
     pub explorer_asked: bool,
+    /// Comptes ou dépôts GitHub consultés récemment (« Ouvrir depuis GitHub »).
+    #[serde(default)]
+    pub recent_sources: Vec<String>,
+    /// Connecteur IA (désactivé par défaut), son port et son jeton chiffré pour ce compte.
+    #[serde(default)]
+    pub ai_connector: bool,
+    #[serde(default = "default_ai_port")]
+    pub ai_port: u16,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ai_token: String,
+}
+
+fn default_ai_port() -> u16 {
+    crate::agent::DEFAULT_PORT
 }
 
 fn yes() -> bool {
@@ -54,7 +68,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new() }
     }
 }
 
@@ -80,6 +94,9 @@ pub const SECTIONS: [(Section, &str, &str); 3] = [
 pub enum Pending {
     New,
     Open(PathBuf),
+    /// Copie locale d'un fichier en ligne : ouverte comme nouveau document (l'original
+    /// n'est jamais réécrit), avec sa provenance.
+    OpenCopy(PathBuf, String),
     Browse,
     Quit,
 }
@@ -109,6 +126,11 @@ pub struct App {
     pub page: usize,
     pub canvas: crate::ui::canvas::State,
     pub preview: crate::ui::preview::State,
+    /// Fenêtre « Ouvrir depuis GitHub ».
+    pub github: crate::ui::online::State,
+    /// Connecteur IA en marche et appels reçus ; journal de ses actions.
+    pub agent: Option<(rusty_core::mcp::Server, Receiver<crate::agent::Request>)>,
+    pub agent_log: Vec<String>,
     /// Textures des images du projet : (texture, révision du document).
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     /// Composants réutilisables (communs à tous les projets).
@@ -138,6 +160,9 @@ impl App {
         }
         if let Some(p) = open {
             app.open_now(&p);
+        }
+        if app.settings.ai_connector {
+            app.start_agent(&cc.egui_ctx);
         }
         // Inscriptions de l'explorateur remises à jour (programme portable : il a pu
         // changer de dossier), sans ralentir l'ouverture.
@@ -170,6 +195,9 @@ impl App {
             page: 0,
             canvas: Default::default(),
             preview: Default::default(),
+            github: Default::default(),
+            agent: None,
+            agent_log: Vec::new(),
             textures: Default::default(),
             library: Default::default(),
             pending: None,
@@ -297,6 +325,12 @@ impl App {
         match p {
             Pending::New => self.set_doc(Doc::new(Project::default())),
             Pending::Open(path) => self.open_now(&path),
+            Pending::OpenCopy(path, label) => {
+                self.open_now(&path);
+                // Sans chemin : « Enregistrer » demande où ranger sa propre version.
+                self.doc.path = None;
+                self.toasts.push(Tone::Info, self.lang.t("online.copy_opened"), label);
+            }
             Pending::Browse => {
                 let filter = self.lang.t("file.projects");
                 if let Some(path) = self.file_dialog().add_filter(filter, &[crate::model::EXTENSION, "yaml", "yml", "json"]).pick_file() {
@@ -355,6 +389,61 @@ impl App {
                 self.pending = None;
             }
             None => {}
+        }
+    }
+
+    /// Jeton du connecteur : celui gardé (déchiffré pour ce compte), sinon un nouveau.
+    fn agent_token(&mut self) -> Result<String, String> {
+        if let Ok(t) = rusty_core::secret::unprotect(&self.settings.ai_token) {
+            if t.len() >= 32 {
+                return Ok(t);
+            }
+        }
+        self.new_agent_token()
+    }
+
+    /// Nouveau jeton (l'ancien ne vaut plus) ; gardé chiffré dans les réglages.
+    pub fn new_agent_token(&mut self) -> Result<String, String> {
+        let t = rusty_core::mcp::new_token().map_err(|e| e.to_string())?;
+        self.settings.ai_token = rusty_core::secret::protect(&t)?;
+        self.save_settings();
+        Ok(t)
+    }
+
+    /// Démarre le connecteur IA (127.0.0.1, jeton).
+    pub fn start_agent(&mut self, ctx: &egui::Context) {
+        self.stop_agent();
+        let token = match self.agent_token() {
+            Ok(t) => t,
+            Err(e) => {
+                self.toasts.push(Tone::Error, self.lang.t("agent.start_failed"), e);
+                return;
+            }
+        };
+        let (host, rx) = crate::agent::Host::new(ctx.clone());
+        match rusty_core::mcp::start(std::sync::Arc::new(host), APP_ID, VERSION, self.settings.ai_port, &token) {
+            Ok(server) => self.agent = Some((server, rx)),
+            Err(e) => {
+                self.toasts.push(Tone::Error, self.lang.t("agent.start_failed"), e.to_string());
+            }
+        }
+    }
+
+    pub fn stop_agent(&mut self) {
+        if let Some((mut server, _)) = self.agent.take() {
+            server.stop();
+        }
+    }
+
+    /// Appels de l'agent arrivés : exécutés ici, entre deux images (visibles, annulables).
+    pub(crate) fn poll_agent(&mut self) {
+        let requests: Vec<crate::agent::Request> = match &self.agent {
+            Some((_, rx)) => rx.try_iter().collect(),
+            None => return,
+        };
+        for r in requests {
+            let answer = crate::agent::handle(self, &r.tool, &r.args);
+            let _ = r.reply.send(answer);
         }
     }
 
@@ -538,6 +627,8 @@ impl eframe::App for App {
         }
         self.zones.begin_frame(ctx);
         self.poll_kit(ctx);
+        crate::ui::online::poll(self, ctx);
+        self.poll_agent();
         self.handle_drop(ctx);
 
         let languages = self.lang.tf("kit.languages_count", &[("count", &rusty_core::lang::STEMS.len().to_string())]);
@@ -578,6 +669,7 @@ impl eframe::App for App {
             Section::Preview => ui_kit::content(ctx, false, |ui| crate::ui::preview::show(self, ui)),
         }
         crate::ui::settings::explorer_question(self, ctx);
+        crate::ui::online::window(self, ctx);
         self.kit_windows(ctx);
         self.save_question(ctx);
         self.toasts.show(ctx);

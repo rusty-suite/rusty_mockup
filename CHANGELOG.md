@@ -8,6 +8,13 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-22
+
+### Ajouté
+- Connecteur IA (MCP) : un agent (Claude Code, goose, n8n…) lit et modifie la maquette ouverte sous vos yeux (pages, éléments, style, annulation) ; chaque action est montrée, sélectionnée, annulable et notée dans un journal. Désactivé par défaut ; écoute sur 127.0.0.1 seulement, jeton secret de 256 bits gardé chiffré pour ce compte et renouvelable, en-têtes Host et Origin vérifiés, arguments validés et bornés, aucun accès aux fichiers ni au système. Commande Claude Code prête à copier ; la voix passe par le client IA (mode vocal, dictée Windows).
+- Icônes de document pour les fichiers `.rmock` et `.rmstyle` (feuille à coin plié, distinctes de l'icône du programme), dans l'explorateur Windows et Linux.
+- « Ouvrir depuis GitHub » : un compte (`rusty-suite`) ou un dépôt (`rusty-suite/rusty_photo`) liste ses maquettes `.rmock` et ses styles `.rmstyle` ; un clic en fait une copie locale (images comprises) dans le dossier du programme et l'ouvre comme nouveau document, l'original n'est jamais modifié. Listes demandées de façon conditionnelle et gardées (hors quota de GitHub quand rien n'a changé), sources récentes mémorisées.
+
 ## [0.3.0] - 2026-12-22
 
 ### Ajouté

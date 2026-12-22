@@ -179,6 +179,11 @@ fn view_bar(app: &mut App, ui: &mut egui::Ui) {
             if before != (app.settings.snap, app.settings.grid) {
                 app.save_settings();
             }
+            // Voyant du connecteur IA : visible tant qu'un agent peut agir sur la maquette.
+            if let Some((server, _)) = &app.agent {
+                ui.separator();
+                ui.label(Text::Caption.rich(lang.tf("agent.badge", &[("calls", &server.calls().to_string())])).color(tk::ACCENT_TEAL)).on_hover_text(lang.t("agent.badge_tip"));
+            }
             if let Some(k) = app.canvas.placing {
                 ui.separator();
                 ui.label(Text::Caption.rich(lang.tf("design.placing", &[("kind", &lang.t(&format!("kind.{}", k.name())))])).color(tk::ACCENT_TEAL));

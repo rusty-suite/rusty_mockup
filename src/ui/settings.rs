@@ -23,6 +23,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let (mut open_with, mut verb) = (crate::explorer::file_type(&lang).is_registered(), crate::explorer::open_verb(&lang).is_registered());
     let (open_with_before, verb_before) = (open_with, verb);
     let mut make_default = false;
+    let (mut agent_on, mut agent_port) = (app.settings.ai_connector, app.settings.ai_port);
+    let agent_info = app.agent.as_ref().map(|(s, _)| (s.url(), s.token().to_string(), s.calls()));
+    let agent_log = app.agent_log.clone();
+    let mut agent_action = None;
     ui_kit::dialog(
         ctx,
         "settings",
@@ -47,6 +51,8 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             ui_kit::setting_row(ui, &lang.t("settings.grid"), None, |ui| {
                 ui.add(egui::DragValue::new(&mut grid).range(1.0..=64.0).suffix(" pt"));
             });
+            ui.separator();
+            agent_section(ui, &lang, &mut agent_on, &mut agent_port, agent_info.as_ref(), &agent_log, &mut agent_action);
             ui.separator();
             ui.label(Text::Heading.rich(lang.t("explorer.title")).color(tk::TEXT_PRIMARY));
             ui_kit::setting_row(ui, &lang.t("explorer.open_with"), Some(&lang.t("explorer.open_with_help")), |ui| {
@@ -82,6 +88,32 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     if check_now {
         app.start_update_check(true);
     }
+    if agent_on != app.settings.ai_connector || agent_port != app.settings.ai_port {
+        app.settings.ai_connector = agent_on;
+        app.settings.ai_port = agent_port;
+        app.save_settings();
+        if agent_on {
+            app.start_agent(ctx);
+        } else {
+            app.stop_agent();
+        }
+    }
+    match agent_action {
+        Some(AgentAction::Copy(text)) => {
+            ctx.copy_text(text);
+            app.toasts.push(Tone::Success, lang.t("agent.copied"), String::new());
+        }
+        Some(AgentAction::NewToken) => match app.new_agent_token() {
+            Ok(_) => {
+                app.start_agent(ctx);
+                app.toasts.push(Tone::Success, lang.t("agent.token_renewed"), lang.t("agent.token_renewed_text"));
+            }
+            Err(e) => {
+                app.toasts.push(Tone::Error, lang.t("agent.start_failed"), e);
+            }
+        },
+        None => {}
+    }
     if open_with != open_with_before {
         report(app, crate::explorer::set_open_with(&lang, open_with));
     }
@@ -92,6 +124,50 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         request_default(app);
     }
     app.show_settings = open;
+}
+
+/// Action demandée dans la section du connecteur IA.
+enum AgentAction {
+    Copy(String),
+    NewToken,
+}
+
+/// Connecteur IA : marche/arrêt, port, adresse et jeton à donner à l'agent, activité.
+fn agent_section(ui: &mut egui::Ui, lang: &crate::lang::Lang, on: &mut bool, port: &mut u16, info: Option<&(String, String, u64)>, log: &[String], action: &mut Option<AgentAction>) {
+    ui.label(Text::Heading.rich(lang.t("agent.title")).color(tk::TEXT_PRIMARY));
+    ui.add(egui::Label::new(Text::Caption.rich(lang.t("agent.intro")).color(tk::TEXT_SECONDARY)).wrap());
+    ui_kit::setting_row(ui, &lang.t("agent.enable"), Some(&lang.t("agent.enable_help")), |ui| {
+        let text = lang.t(if *on { "settings.on" } else { "settings.off" });
+        ui_kit::slider2(ui, on, &text);
+    });
+    ui_kit::setting_row(ui, &lang.t("agent.port"), None, |ui| {
+        ui.add(egui::DragValue::new(port).range(1024..=65535));
+    });
+    if let Some((url, token, calls)) = info {
+        ui.horizontal(|ui| {
+            ui.label(Text::Caption.rich(lang.tf("agent.running", &[("url", url), ("calls", &calls.to_string())])).color(tk::SUCCESS));
+        });
+        ui.horizontal_wrapped(|ui| {
+            if ui_kit::button(ui, &lang.t("agent.copy_token"), ButtonKind::Secondary).clicked() {
+                *action = Some(AgentAction::Copy(token.clone()));
+            }
+            // Commande toute prête pour Claude Code (le jeton reste dans le presse-papiers).
+            let cmd = format!("claude mcp add --transport http rusty-mockup {url} --header \"Authorization: Bearer {token}\"");
+            if ui_kit::button(ui, &lang.t("agent.copy_command"), ButtonKind::Secondary).on_hover_text(lang.t("agent.copy_command_tip")).clicked() {
+                *action = Some(AgentAction::Copy(cmd));
+            }
+            if ui_kit::button(ui, &lang.t("agent.new_token"), ButtonKind::Quiet).on_hover_text(lang.t("agent.new_token_tip")).clicked() {
+                *action = Some(AgentAction::NewToken);
+            }
+        });
+        ui.add(egui::Label::new(Text::Caption.rich(lang.t("agent.voice")).color(tk::TEXT_MUTED)).wrap());
+        if !log.is_empty() {
+            ui.label(Text::Label.rich(lang.t("agent.log")).color(tk::TEXT_SECONDARY));
+            for l in log.iter().rev().take(8) {
+                ui.label(Text::Caption.rich(l).color(tk::TEXT_MUTED));
+            }
+        }
+    }
 }
 
 fn report(app: &mut App, r: Result<(), String>) {
