@@ -223,6 +223,8 @@ new_group = "Nuovo gruppo"
 group_name = "Gruppo {n}"
 rename = "Rinomina"
 ungroup = "Sciogli (mantieni le pagine)"
+all = "Tutte le schede"
+wrap = "Mostra le schede su più righe"
 
 [online]
 title = "Apri da GitHub"

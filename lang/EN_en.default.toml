@@ -223,6 +223,8 @@ new_group = "New group"
 group_name = "Group {n}"
 rename = "Rename"
 ungroup = "Ungroup (keep the pages)"
+all = "All tabs"
+wrap = "Show the tabs on several lines"
 
 [online]
 title = "Open from GitHub"

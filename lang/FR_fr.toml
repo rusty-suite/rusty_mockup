@@ -223,6 +223,8 @@ new_group = "Nouveau groupe"
 group_name = "Groupe {n}"
 rename = "Renommer"
 ungroup = "Dissoudre (garder les pages)"
+all = "Tous les onglets"
+wrap = "Afficher les onglets sur plusieurs lignes"
 
 [online]
 title = "Ouvrir depuis GitHub"

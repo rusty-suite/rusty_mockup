@@ -8,6 +8,12 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Modifié
+- Barre des onglets sur une seule ligne par défaut : elle défile horizontalement et ramène l'onglet affiché en vue, au lieu de s'étaler sur plusieurs lignes et de prendre la place du plan de travail sur un petit écran.
+
+### Ajouté
+- Menu « tous les onglets » à droite de la barre : chaque page par groupe (même repliés) et choix d'afficher les onglets sur plusieurs lignes (réglage gardé).
+
 ## [0.5.0] - 2026-12-22
 
 ### Ajouté

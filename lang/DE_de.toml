@@ -223,6 +223,8 @@ new_group = "Neue Gruppe"
 group_name = "Gruppe {n}"
 rename = "Umbenennen"
 ungroup = "Auflösen (Seiten behalten)"
+all = "Alle Registerkarten"
+wrap = "Registerkarten auf mehreren Zeilen anzeigen"
 
 [online]
 title = "Von GitHub öffnen"
