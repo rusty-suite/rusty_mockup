@@ -2884,7 +2884,7 @@ dependencies = [
 
 [[package]]
 name = "rusty_mockup"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64",
  "eframe",

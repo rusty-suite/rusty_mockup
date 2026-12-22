@@ -8,6 +8,8 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-23
+
 ### Modifié
 - Barre des onglets sur une seule ligne par défaut : elle défile horizontalement et ramène l'onglet affiché en vue, au lieu de s'étaler sur plusieurs lignes et de prendre la place du plan de travail sur un petit écran.
 

@@ -1,6 +1,6 @@
 [package]
 name = "rusty_mockup"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Rusty Mockup: design the screens of a program, page by page, with the Rusty Suite components, then export a structured description (YAML, JSON, HTML) to build it"
