@@ -634,6 +634,31 @@ mod tests {
         assert_eq!(p.content_origin(), (244.0, 124.0));
     }
 
+    /// Maquettes des programmes de la suite (`<dépôt>/ui/<dépôt>.rmock`, dossier des
+    /// dépôts dans `RUSTY_MOCKUP_REPOS`) : chacune s'ouvre, ses identifiants sont uniques
+    /// par page et ses éléments restent dans la page.
+    #[test]
+    #[ignore]
+    fn suite_mockups_open_cleanly() {
+        let root = std::path::PathBuf::from(std::env::var("RUSTY_MOCKUP_REPOS").expect("RUSTY_MOCKUP_REPOS"));
+        let mut checked = 0;
+        for entry in std::fs::read_dir(&root).unwrap().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let file = entry.path().join("ui").join(format!("{name}.{EXTENSION}"));
+            let Ok(text) = std::fs::read_to_string(&file) else { continue };
+            let p = Project::from_text(&text).unwrap_or_else(|e| panic!("{name} : {e}"));
+            for page in &p.pages {
+                let mut ids = std::collections::BTreeSet::new();
+                for e in &page.elements {
+                    assert!(ids.insert(&e.id), "{name}/{} : identifiant en double {}", page.id, e.id);
+                    assert!(e.x >= 0.0 && e.y >= 0.0 && e.x + e.w <= page.width + 0.5 && e.y + e.h <= page.height + 0.5, "{name}/{} : {} hors de la page", page.id, e.id);
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked >= 10, "{checked} maquettes seulement");
+    }
+
     #[test]
     fn every_kind_has_a_kit_component_and_a_size() {
         for k in Kind::ALL {
