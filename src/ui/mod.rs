@@ -7,6 +7,7 @@ pub mod preview;
 pub mod props;
 pub mod settings;
 pub mod style;
+pub mod tabs;
 
 use crate::app::{App, Pending};
 use crate::model::{Style, STYLE_EXTENSION};
