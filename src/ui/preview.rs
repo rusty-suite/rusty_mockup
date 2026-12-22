@@ -25,7 +25,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 app.preview.history.push(app.preview.page);
                 app.preview.page = i;
             }
-            Some(a @ super::tabs::TabAction::ToggleGroup(_)) => {
+            Some(a @ (super::tabs::TabAction::ToggleGroup(_) | super::tabs::TabAction::ToggleWrap)) => {
                 super::tabs::apply(app, a, app.preview.page);
             }
             _ => {}

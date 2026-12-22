@@ -3,6 +3,11 @@
 //! dupliquer, déplacer, ranger dans un groupe, supprimer ; sur un groupe : renommer,
 //! couleur, dissoudre. La barre est dessinée en lecture seule ; l'action choisie est
 //! appliquée ensuite (`apply`).
+//!
+//! Par défaut la barre tient sur UNE ligne (défilement horizontal, onglet affiché toujours
+//! visible) avec un menu « tous les onglets » à droite : sur un petit écran, une barre sur
+//! plusieurs lignes mangeait la place du plan de travail. L'affichage sur plusieurs lignes
+//! reste un choix de ce menu (réglage `tabs_wrap`).
 
 use crate::app::App;
 use crate::model::{parse_hex, Page, GROUP_COLORS};
@@ -24,15 +29,54 @@ pub enum TabAction {
     RenameGroup(usize, String),
     ColorGroup(usize, String),
     Ungroup(usize),
+    /// Barre sur une ligne ou sur plusieurs lignes (réglage gardé).
+    ToggleWrap,
 }
 
 /// Dessine la barre ; `current` : page affichée. Renvoie l'action demandée.
 pub fn bar(app: &App, ui: &mut egui::Ui, current: usize, editable: bool) -> Option<TabAction> {
+    let mut act = None;
+    if app.settings.tabs_wrap {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            tabs(app, ui, current, editable, false, &mut act);
+            add_button(app, ui, editable, &mut act);
+            all_tabs_menu(app, ui, current, &mut act);
+        });
+        return act;
+    }
+    // Une ligne : les onglets défilent, les boutons « + » et « tous les onglets » restent
+    // fixes à droite. L'onglet affiché n'est ramené en vue que quand il change, pour ne pas
+    // bloquer le défilement fait à la main.
+    let seen_id = ui.id().with(("tabs_seen", editable));
+    let changed = ui.data(|d| d.get_temp::<usize>(seen_id)) != Some(current);
+    ui.data_mut(|d| d.insert_temp(seen_id, current));
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let buttons = if editable { 64.0 } else { 34.0 };
+        let width = (ui.available_width() - buttons).max(80.0);
+        egui::ScrollArea::horizontal()
+            .id_salt(("tabs_row", editable))
+            .max_width(width)
+            .auto_shrink([true, true])
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    tabs(app, ui, current, editable, changed, &mut act);
+                });
+            });
+        add_button(app, ui, editable, &mut act);
+        all_tabs_menu(app, ui, current, &mut act);
+    });
+    act
+}
+
+/// Groupes et onglets ; `reveal` : ramener l'onglet affiché en vue.
+fn tabs(app: &App, ui: &mut egui::Ui, current: usize, editable: bool, reveal: bool, act: &mut Option<TabAction>) {
     let lang = &app.lang;
     let project = &app.doc.project;
-    let mut act = None;
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 4.0;
+    {
         for (group, pages) in project.tabs() {
             if let Some(g) = group {
                 let grp = &project.groups[g];
@@ -41,55 +85,97 @@ pub fn bar(app: &App, ui: &mut egui::Ui, current: usize, editable: bool) -> Opti
                 let chip = egui::Button::new(Text::LabelStrong.rich(label).color(tk::BG_WINDOW)).fill(color).corner_radius(10.0);
                 let r = ui.add(chip).on_hover_text(lang.t("tabs.group_toggle"));
                 if r.clicked() {
-                    act = Some(TabAction::ToggleGroup(g));
+                    *act = Some(TabAction::ToggleGroup(g));
                 }
                 if editable {
-                    r.context_menu(|ui| group_menu(app, ui, g, &mut act));
+                    r.context_menu(|ui| group_menu(app, ui, g, act));
                 }
                 if grp.collapsed {
                     // Groupe replié : la page affichée reste visible si elle en fait partie.
                     if let Some(&i) = pages.iter().find(|&&i| i == current) {
-                        tab(app, ui, i, current, Some(color), editable, &mut act);
+                        tab(app, ui, i, current, Some(color), editable, reveal, act);
                     }
                     continue;
                 }
                 for &i in &pages {
-                    tab(app, ui, i, current, Some(color), editable, &mut act);
+                    tab(app, ui, i, current, Some(color), editable, reveal, act);
                 }
             } else {
                 for &i in &pages {
-                    tab(app, ui, i, current, None, editable, &mut act);
+                    tab(app, ui, i, current, None, editable, reveal, act);
                 }
             }
         }
-        if editable {
-            let r = ui.add(egui::Button::new(Text::Label.rich(ph::PLUS)).frame(false)).on_hover_text(lang.t("design.page_add"));
-            if r.clicked() {
-                act = Some(TabAction::Add { framed: false });
-            }
-            r.context_menu(|ui| {
-                if ui.button(lang.t("design.page_add")).clicked() {
-                    act = Some(TabAction::Add { framed: false });
-                    ui.close_menu();
-                }
-                if ui.button(lang.t("design.page_add_window")).clicked() {
-                    act = Some(TabAction::Add { framed: true });
-                    ui.close_menu();
-                }
-            });
+    }
+}
+
+/// « + » : nouvelle page (clic droit : page ou fenêtre).
+fn add_button(app: &App, ui: &mut egui::Ui, editable: bool, act: &mut Option<TabAction>) {
+    if !editable {
+        return;
+    }
+    let lang = &app.lang;
+    let r = ui.add(egui::Button::new(Text::Label.rich(ph::PLUS)).frame(false)).on_hover_text(lang.t("design.page_add"));
+    if r.clicked() {
+        *act = Some(TabAction::Add { framed: false });
+    }
+    r.context_menu(|ui| {
+        if ui.button(lang.t("design.page_add")).clicked() {
+            *act = Some(TabAction::Add { framed: false });
+            ui.close_menu();
+        }
+        if ui.button(lang.t("design.page_add_window")).clicked() {
+            *act = Some(TabAction::Add { framed: true });
+            ui.close_menu();
         }
     });
-    act
+}
+
+/// Menu « tous les onglets » : chaque page par groupe (même repliés), et le choix de la
+/// barre sur une ou plusieurs lignes.
+fn all_tabs_menu(app: &App, ui: &mut egui::Ui, current: usize, act: &mut Option<TabAction>) {
+    let lang = &app.lang;
+    let project = &app.doc.project;
+    let label = format!("{} {}", ph::CARET_DOWN, project.pages.len());
+    ui.menu_button(Text::Label.rich(label), |ui| {
+        egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
+            for (group, pages) in project.tabs() {
+                if let Some(g) = group {
+                    let grp = &project.groups[g];
+                    let color = parse_hex(&grp.color).unwrap_or(tk::ACCENT_TEAL);
+                    ui.label(Text::LabelStrong.rich(&grp.name).color(color));
+                }
+                for &i in &pages {
+                    if ui.selectable_label(i == current, Text::Label.rich(&project.pages[i].title)).clicked() {
+                        *act = Some(TabAction::Select(i));
+                        ui.close_menu();
+                    }
+                }
+            }
+        });
+        ui.separator();
+        let mut wrap = app.settings.tabs_wrap;
+        if ui.checkbox(&mut wrap, lang.t("tabs.wrap")).clicked() {
+            *act = Some(TabAction::ToggleWrap);
+            ui.close_menu();
+        }
+    })
+    .response
+    .on_hover_text(lang.t("tabs.all"));
 }
 
 /// Un onglet : titre, trait de la couleur du groupe, menu au clic droit.
-fn tab(app: &App, ui: &mut egui::Ui, i: usize, current: usize, color: Option<egui::Color32>, editable: bool, act: &mut Option<TabAction>) {
+#[allow(clippy::too_many_arguments)]
+fn tab(app: &App, ui: &mut egui::Ui, i: usize, current: usize, color: Option<egui::Color32>, editable: bool, reveal: bool, act: &mut Option<TabAction>) {
     let page: &Page = &app.doc.project.pages[i];
     let selected = i == current;
     let r = ui.selectable_label(selected, Text::Label.rich(&page.title)).on_hover_text(format!("{} · {} × {}", page.id, page.width, page.height));
     if let Some(c) = color {
         let rect = r.rect;
         ui.painter().line_segment([rect.left_bottom() + egui::vec2(3.0, 0.0), rect.right_bottom() - egui::vec2(3.0, 0.0)], egui::Stroke::new(if selected { 3.0 } else { 2.0 }, c));
+    }
+    if selected && reveal {
+        r.scroll_to_me(Some(egui::Align::Center));
     }
     if r.clicked() {
         *act = Some(TabAction::Select(i));
@@ -169,6 +255,11 @@ pub fn apply(app: &mut App, a: TabAction, current: usize) -> usize {
     let n = app.doc.project.pages.len();
     match a {
         TabAction::Select(i) => return i.min(n - 1),
+        TabAction::ToggleWrap => {
+            app.settings.tabs_wrap = !app.settings.tabs_wrap;
+            app.save_settings();
+            return current;
+        }
         TabAction::ToggleGroup(g) => {
             // Repli : simple préférence d'affichage, gardée dans le projet sans étape
             // d'annulation.
@@ -252,6 +343,19 @@ pub fn apply(app: &mut App, a: TabAction, current: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrap_choice_is_a_saved_setting_not_a_project_change() {
+        let ctx = egui::Context::default();
+        let mut app = App::for_tests(&ctx, std::env::temp_dir().join(format!("rusty_mockup_wrap_{}", std::process::id())));
+        assert!(!app.settings.tabs_wrap, "une ligne par défaut (petits écrans)");
+        let undo = app.doc.can_undo();
+        assert_eq!(apply(&mut app, TabAction::ToggleWrap, 0), 0);
+        assert!(app.settings.tabs_wrap);
+        assert_eq!(app.doc.can_undo(), undo, "pas d'étape d'annulation pour un réglage d'affichage");
+        apply(&mut app, TabAction::ToggleWrap, 0);
+        assert!(!app.settings.tabs_wrap);
+    }
 
     #[test]
     fn tab_actions_keep_pages_links_and_groups_consistent() {
