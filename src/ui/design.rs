@@ -1,13 +1,40 @@
 //! Page « Conception » : pages du programme et palette d'éléments à gauche, plan de
-//! travail au centre, propriétés de la sélection (ou de la page) à droite.
+//! travail au centre, propriétés de la sélection (ou de la page) à droite. Les deux
+//! panneaux se replient (boutons de la barre du plan de travail) pour les petits écrans.
+//!
+//! La palette montre chaque sorte d'élément et chaque composant RENDUS comme sur la page :
+//! on les glisse sur le plan de travail (ou clic, puis clic sur la page). Les composants
+//! s'écrivent aussi en texte (`component_editor`).
 
 use crate::app::App;
-use crate::model::Kind;
+use crate::model::{Element, Kind, Style};
 use rusty_ui::{self as ui_kit, icons::phosphor as ph, tokens as tk, ButtonKind, Text};
+
+/// Ce qu'on glisse de la palette vers le plan de travail.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Depot {
+    Kind(Kind),
+    Component(usize),
+}
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
     let frame = egui::Frame::new().fill(tk::BG_PANEL).inner_margin(egui::Margin::same(10));
-    egui::SidePanel::left("mock_left").resizable(true).default_width(230.0).frame(frame).show(ctx, |ui| {
+    // Éditeur de composant (fenêtre) : action appliquée après le dessin.
+    if let Some(mut ed) = app.component_editor.take() {
+        match super::component_editor::show(app, ctx, &mut ed) {
+            Some(super::component_editor::EditorAction::Save { name, elements, replaces }) => {
+                if let Some(old) = replaces.filter(|o| *o != name) {
+                    app.library.components.retain(|c| c.name != old);
+                }
+                app.library.add(&name, &elements);
+                save_library(app);
+                app.toasts.push(rusty_ui::Tone::Success, app.lang.t("props.component_saved"), name);
+            }
+            Some(super::component_editor::EditorAction::Close) => {}
+            None => app.component_editor = Some(ed),
+        }
+    }
+    egui::SidePanel::left("mock_left").resizable(true).default_width(230.0).frame(frame).show_animated(ctx, app.settings.left_panel, |ui| {
         egui::ScrollArea::vertical().id_salt("left_scroll").show(ui, |ui| {
             outline(app, ui);
             ui.add_space(tk::SPACE_3);
@@ -16,7 +43,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             components(app, ui);
         });
     });
-    egui::SidePanel::right("mock_props").resizable(true).default_width(300.0).frame(frame).show(ctx, |ui| {
+    egui::SidePanel::right("mock_props").resizable(true).default_width(300.0).frame(frame).show_animated(ctx, app.settings.right_panel, |ui| {
         egui::ScrollArea::vertical().id_salt("props_scroll").show(ui, |ui| super::props::show(app, ui));
     });
     egui::CentralPanel::default().frame(egui::Frame::new().fill(tk::BG_WINDOW)).show(ctx, |ui| {
@@ -97,22 +124,46 @@ fn outline(app: &mut App, ui: &mut egui::Ui) {
 /// Composants réutilisables : un clic les pose sur la page (zone de contenu).
 fn components(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.lang.clone();
-    ui.label(Text::Overline.rich(lang.t("design.components")).color(tk::TEXT_MUTED));
+    ui.horizontal(|ui| {
+        ui.label(Text::Overline.rich(lang.t("design.components")).color(tk::TEXT_MUTED));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui_kit::icon_button(ui, ph::PLUS, &lang.t("design.component_new")).clicked() {
+                app.component_editor = Some(super::component_editor::ComponentEditor::new_component());
+            }
+        });
+    });
     if app.library.components.is_empty() {
         ui.label(Text::Caption.rich(lang.t("design.components_empty")).color(tk::TEXT_MUTED));
         return;
     }
     let mut insert = None;
     let mut delete = None;
+    let mut edit = None;
+    let style = app.doc.project.style.clone();
+    let width = ui.available_width();
     for (k, c) in app.library.components.iter().enumerate() {
-        ui.horizontal(|ui| {
-            if ui_kit::button(ui, &c.name, ButtonKind::Secondary).on_hover_text(lang.tf("design.component_insert", &[("count", &c.elements.len().to_string())])).clicked() {
-                insert = Some(k);
+        let r = tile(ui, egui::vec2(width, 72.0), &c.name, |p, rect| draw_group(p, rect, &c.elements, &style));
+        let r = r.on_hover_text(lang.tf("design.component_insert", &[("count", &c.elements.len().to_string())]));
+        if r.dragged() {
+            r.dnd_set_drag_payload(Depot::Component(k));
+        }
+        if r.clicked() {
+            insert = Some(k);
+        }
+        r.context_menu(|ui| {
+            if ui.button(lang.t("design.component_edit")).clicked() {
+                edit = Some(k);
+                ui.close_menu();
             }
-            if ui_kit::icon_button(ui, ph::TRASH, &lang.t("design.component_delete")).clicked() {
+            if ui.button(lang.t("design.component_delete")).clicked() {
                 delete = Some(k);
+                ui.close_menu();
             }
         });
+    }
+    if let Some(k) = edit {
+        let c = &app.library.components[k];
+        app.component_editor = Some(super::component_editor::ComponentEditor::edit(&c.name, &c.elements));
     }
     let page_i = app.page.min(app.doc.project.pages.len() - 1);
     if let Some(k) = insert {
@@ -138,23 +189,81 @@ pub fn save_library(app: &mut App) {
     }
 }
 
-/// Palette : un clic choisit la sorte, un clic sur la page la pose.
+/// Palette : chaque sorte d'élément rendue comme sur la page. Glisser sur le plan de
+/// travail la pose à cet endroit ; un clic la choisit, un clic sur la page la pose.
 fn palette(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.lang.clone();
     ui.label(Text::Overline.rich(lang.t("design.palette")).color(tk::TEXT_MUTED));
     ui.label(Text::Caption.rich(lang.t("design.palette_help")).color(tk::TEXT_MUTED));
-    egui::Grid::new("palette").num_columns(2).spacing([4.0, 4.0]).show(ui, |ui| {
-        for (n, k) in Kind::ALL.iter().enumerate() {
-            let on = app.canvas.placing == Some(*k);
-            let kind = if on { ButtonKind::Primary } else { ButtonKind::Secondary };
-            if ui_kit::button(ui, &lang.t(&format!("kind.{}", k.name())), kind).on_hover_text(k.kit("")).clicked() {
-                app.canvas.placing = if on { None } else { Some(*k) };
+    let style = app.doc.project.style.clone();
+    let gap = 4.0;
+    let w = ((ui.available_width() - gap) / 2.0).max(60.0);
+    let mut choose = None;
+    for pair in Kind::ALL.chunks(2) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            for k in pair {
+                let on = app.canvas.placing == Some(*k);
+                let sample = preview_element(*k);
+                let r = tile(ui, egui::vec2(w, 64.0), &lang.t(&format!("kind.{}", k.name())), |p, rect| draw_group(p, rect, std::slice::from_ref(&sample), &style));
+                if on {
+                    ui.painter().rect_stroke(r.rect, 4.0, egui::Stroke::new(2.0, tk::ACCENT_TEAL), egui::StrokeKind::Inside);
+                }
+                let r = r.on_hover_text(k.kit(""));
+                if r.dragged() {
+                    r.dnd_set_drag_payload(Depot::Kind(*k));
+                }
+                if r.clicked() {
+                    choose = Some(if on { None } else { Some(*k) });
+                }
             }
-            if n % 2 == 1 {
-                ui.end_row();
-            }
-        }
-    });
+        });
+        ui.add_space(gap);
+    }
+    if let Some(c) = choose {
+        app.canvas.placing = c;
+    }
+}
+
+/// Élément d'exemple pour la palette : taille par défaut, bornée pour qu'un en-tête ou une
+/// barre latérale restent lisibles une fois réduits.
+pub fn preview_element(kind: Kind) -> Element {
+    let mut e = Element::new(kind, String::new(), 0.0, 0.0);
+    e.w = e.w.min(260.0);
+    e.h = e.h.min(150.0);
+    e
+}
+
+/// Tuile de palette : aperçu dessiné par `draw` (zone au-dessus du nom), nom en dessous ;
+/// cliquable et glissable.
+fn tile(ui: &mut egui::Ui, size: egui::Vec2, name: &str, draw: impl FnOnce(&egui::Painter, egui::Rect)) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
+    let hover = r.hovered() || r.dragged();
+    ui.painter().rect_filled(rect, 4.0, if hover { tk::BG_WINDOW } else { tk::BG_WINDOW.gamma_multiply(0.6) });
+    ui.painter().rect_stroke(rect, 4.0, egui::Stroke::new(1.0, tk::BORDER), egui::StrokeKind::Inside);
+    let area = egui::Rect::from_min_max(rect.min + egui::vec2(6.0, 6.0), rect.max - egui::vec2(6.0, 18.0));
+    draw(&ui.painter().with_clip_rect(area.expand(1.0)), area);
+    ui.painter().text(egui::pos2(rect.center().x, rect.bottom() - 9.0), egui::Align2::CENTER_CENTER, name, egui::FontId::proportional(11.0), tk::TEXT_SECONDARY);
+    if hover {
+        ui.ctx().set_cursor_icon(if r.dragged() { egui::CursorIcon::Grabbing } else { egui::CursorIcon::Grab });
+    }
+    r
+}
+
+/// Dessine un groupe d'éléments (positions page) réduit pour tenir dans `rect`, centré,
+/// sans jamais l'agrandir.
+pub fn draw_group(painter: &egui::Painter, rect: egui::Rect, els: &[Element], style: &Style) {
+    if els.is_empty() {
+        return;
+    }
+    let bbox = els.iter().map(|e| e.rect()).reduce(|a, b| a.union(b)).unwrap_or(egui::Rect::NOTHING);
+    let scale = (rect.width() / bbox.width().max(1.0)).min(rect.height() / bbox.height().max(1.0)).min(1.0);
+    let offset = rect.center() - bbox.center().to_vec2() * scale;
+    let none = |_: &str| None;
+    for e in els {
+        let r = egui::Rect::from_min_size(offset + e.rect().min.to_vec2() * scale, e.rect().size() * scale);
+        crate::render::draw(painter, r, e, style, scale, &none);
+    }
 }
 
 /// Barre au-dessus du plan de travail : zoom, ajuster, grille.
@@ -162,6 +271,12 @@ fn view_bar(app: &mut App, ui: &mut egui::Ui) {
     let lang = app.lang.clone();
     egui::Frame::new().fill(tk::BG_PANEL).inner_margin(egui::Margin::symmetric(8, 4)).show(ui, |ui| {
         ui.horizontal(|ui| {
+            let left = if app.settings.left_panel { ph::CARET_LEFT } else { ph::SIDEBAR_SIMPLE };
+            if ui_kit::icon_button(ui, left, &lang.t("design.panel_left")).clicked() {
+                app.settings.left_panel = !app.settings.left_panel;
+                app.save_settings();
+            }
+            ui.separator();
             if ui_kit::icon_button(ui, ph::MAGNIFYING_GLASS_MINUS, &lang.t("design.zoom_out")).clicked() {
                 app.canvas.zoom = (app.canvas.zoom / 1.25).max(0.1);
             }
@@ -188,6 +303,13 @@ fn view_bar(app: &mut App, ui: &mut egui::Ui) {
                 ui.separator();
                 ui.label(Text::Caption.rich(lang.tf("design.placing", &[("kind", &lang.t(&format!("kind.{}", k.name())))])).color(tk::ACCENT_TEAL));
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let right = if app.settings.right_panel { ph::CARET_RIGHT } else { ph::SIDEBAR_SIMPLE };
+                if ui_kit::icon_button(ui, right, &lang.t("design.panel_right")).clicked() {
+                    app.settings.right_panel = !app.settings.right_panel;
+                    app.save_settings();
+                }
+            });
         });
     });
 }
