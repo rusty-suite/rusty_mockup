@@ -235,6 +235,35 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     let shift = ui.input(|i| i.modifiers.shift);
     let middle = ui.input(|i| i.pointer.middle_down());
+    // Élément ou composant glissé depuis la palette : contour à l'endroit visé, pose au lâcher.
+    if let (Some(depot), Some(p)) = (resp.dnd_hover_payload::<super::design::Depot>(), resp.hover_pos()) {
+        let size = match *depot {
+            super::design::Depot::Kind(k) => { let (w, h) = k.default_size(); Vec2::new(w, h) }
+            super::design::Depot::Component(k) => app.library.components.get(k).and_then(|c| c.elements.iter().map(|e| e.rect()).reduce(|a, b| a.union(b))).map(|r| r.max.to_vec2()).unwrap_or(Vec2::splat(40.0)),
+        };
+        painter.rect_stroke(Rect::from_min_size(p, size * zoom), 2.0, Stroke::new(1.5, tk::ACCENT_TEAL), egui::StrokeKind::Outside);
+    }
+    if let (Some(depot), Some(p)) = (resp.dnd_release_payload::<super::design::Depot>(), pointer.or(resp.hover_pos())) {
+        let at = to_page(p);
+        let (gx, gy) = if app.settings.snap { (snap(at.x, grid), snap(at.y, grid)) } else { (at.x, at.y) };
+        match *depot {
+            super::design::Depot::Kind(kind) => {
+                let id = app.doc.project.pages[page_i].new_id(kind);
+                add_element(app, Element::new(kind, id, gx, gy));
+            }
+            super::design::Depot::Component(k) => {
+                if let Some(c) = app.library.components.get(k) {
+                    let els = c.place(&app.doc.project.pages[page_i], gx, gy);
+                    app.doc.checkpoint();
+                    let page = &mut app.doc.project.pages[page_i];
+                    let start = page.elements.len();
+                    page.elements.extend(els);
+                    app.canvas.selection = (start..page.elements.len()).collect();
+                }
+            }
+        }
+        return;
+    }
     // Pose d'un élément choisi dans la palette.
     if let (Some(kind), true, Some(p)) = (st.placing, resp.clicked(), pointer) {
         let at = to_page(p);

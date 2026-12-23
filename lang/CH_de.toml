@@ -63,7 +63,7 @@ page_duplicate = "Seite duplizieren"
 page_up = "Nach oben"
 page_down = "Nach unten"
 palette = "Elemente"
-palette_help = "Wählen Sie ein Element und klicken Sie dann auf die Seite, um es zu platzieren."
+palette_help = "Ziehen Sie ein Element auf die Seite oder klicken Sie es und dann die Seite an. Rechtsklick auf eine Komponente, um sie als Text zu bearbeiten."
 zoom_out = "Verkleinern"
 zoom_in = "Vergrössern"
 fit = "Einpassen"
@@ -77,6 +77,10 @@ components = "Komponenten"
 components_empty = "Elemente auswählen und in den Eigenschaften « Als Komponente speichern », um sie in jedem Projekt wiederzuverwenden."
 component_insert = "Auf der Seite platzieren ({count} Elemente)"
 component_delete = "Aus der Bibliothek entfernen"
+component_new = "Neue Komponente (als Text geschrieben)"
+component_edit = "Als Text bearbeiten"
+panel_left = "Linkes Feld ein- oder ausblenden (Elemente der Seite, Palette, Komponenten)"
+panel_right = "Eigenschaftenfeld ein- oder ausblenden"
 
 [props]
 page = "Seite"
@@ -212,6 +216,16 @@ choice_default_help = "Ein Doppelklick öffnet Rusty Mockup: Ein Entwurf öffnet
 choice_nothing = "Nichts ändern"
 choice_nothing_help = "Der Datei-Explorer bleibt, wie er ist; diese Frage kommt nicht wieder."
 question_later = "Später fragen"
+
+[editor]
+title = "Komponente"
+name = "Name"
+help = "Elemente im Format der .rmock-Dateien (YAML), Positionen relativ zur oberen linken Ecke der Komponente. Die Grössen bleiben beim Platzieren erhalten."
+preview = "Vorschau"
+save = "In der Bibliothek speichern"
+cancel = "Abbrechen"
+error = "Ungültig: {error}"
+empty = "Fügen Sie mindestens ein Element hinzu"
 
 [tabs]
 group_toggle = "Klick: Gruppe ein- oder ausklappen; Rechtsklick: umbenennen, Farbe, auflösen"

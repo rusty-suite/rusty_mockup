@@ -2,6 +2,7 @@
 //! d'images et de styles. Les pages sont dans `design`, `style` et `preview`.
 
 pub mod canvas;
+pub mod component_editor;
 pub mod design;
 pub mod online;
 pub mod preview;

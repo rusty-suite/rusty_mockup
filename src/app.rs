@@ -58,6 +58,12 @@ pub struct Settings {
     /// Barre d'onglets sur plusieurs lignes (défaut : une ligne qui défile, pour les petits écrans).
     #[serde(default)]
     pub tabs_wrap: bool,
+    /// Panneaux de la page « Conception » affichés : à gauche (éléments, palette, composants)
+    /// et à droite (propriétés). Les replier laisse toute la place au plan de travail.
+    #[serde(default = "yes")]
+    pub left_panel: bool,
+    #[serde(default = "yes")]
+    pub right_panel: bool,
 }
 
 fn default_ai_port() -> u16 {
@@ -74,7 +80,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), saved_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new(), tabs_wrap: false }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), saved_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new(), tabs_wrap: false, left_panel: true, right_panel: true }
     }
 }
 
@@ -113,6 +119,8 @@ pub struct App {
     pub settings: Settings,
     pub logo: Logo,
     pub toasts: ui_kit::Toasts,
+    /// Éditeur de composant en texte ouvert (palette → « Nouveau composant » ou crayon).
+    pub component_editor: Option<crate::ui::component_editor::ComponentEditor>,
     pub zones: ui_kit::Zones,
     pub show_language: bool,
     pub show_settings: bool,
@@ -184,6 +192,7 @@ impl App {
             settings,
             logo,
             toasts: ui_kit::Toasts::default(),
+            component_editor: None,
             zones: ui_kit::Zones::default(),
             show_language: false,
             show_settings: false,

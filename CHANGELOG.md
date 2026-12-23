@@ -8,6 +8,14 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-23
+
+### Ajouté
+- Palette rendue : chaque sorte d'élément et chaque composant est dessiné tel qu'il apparaîtra sur la page.
+- Glisser-déposer de la palette vers le plan de travail (contour à l'endroit visé, pose au lâcher) ; le clic puis clic sur la page reste possible.
+- Composants écrits en texte : éditeur au format des fichiers .rmock (YAML) avec aperçu en direct, pour créer un composant ou modifier un composant de la bibliothèque (clic droit). Les tailles écrites sont gardées à la pose.
+- Panneaux de gauche (éléments, palette, composants) et de droite (propriétés) repliables depuis la barre du plan de travail ; le choix est gardé.
+
 ## [0.6.0] - 2026-12-23
 
 ### Modifié
