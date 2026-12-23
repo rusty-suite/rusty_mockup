@@ -63,7 +63,7 @@ page_duplicate = "Duplica la pagina"
 page_up = "Sposta su"
 page_down = "Sposta giù"
 palette = "Elementi"
-palette_help = "Scegli un elemento, poi fai clic sulla pagina per posizionarlo."
+palette_help = "Trascina un elemento sulla pagina, oppure fai clic su di esso e poi sulla pagina. Clic destro su un componente per modificarlo come testo."
 zoom_out = "Riduci"
 zoom_in = "Ingrandisci"
 fit = "Adatta"
@@ -77,6 +77,10 @@ components = "Componenti"
 components_empty = "Seleziona elementi, poi « Salva come componente » nelle proprietà per riutilizzarli in qualsiasi progetto."
 component_insert = "Posiziona sulla pagina ({count} elementi)"
 component_delete = "Rimuovi dalla libreria"
+component_new = "Nuovo componente (scritto come testo)"
+component_edit = "Modifica come testo"
+panel_left = "Mostra o nascondi il pannello sinistro (elementi della pagina, tavolozza, componenti)"
+panel_right = "Mostra o nascondi il pannello delle proprietà"
 
 [props]
 page = "Pagina"
@@ -212,6 +216,16 @@ choice_default_help = "Un doppio clic apre Rusty Mockup: un mockup si apre come 
 choice_nothing = "Non cambiare nulla"
 choice_nothing_help = "Esplora file resta com'è; questa domanda non tornerà."
 question_later = "Chiedimelo più tardi"
+
+[editor]
+title = "Componente"
+name = "Nome"
+help = "Elementi nel formato dei file .rmock (YAML), posizioni relative all'angolo in alto a sinistra del componente. Le dimensioni restano quando il componente viene posato."
+preview = "Anteprima"
+save = "Salva nella libreria"
+cancel = "Annulla"
+error = "Non valido: {error}"
+empty = "Aggiungi almeno un elemento"
 
 [tabs]
 group_toggle = "Clic: comprimi o espandi il gruppo; clic destro: rinomina, colore, sciogli"

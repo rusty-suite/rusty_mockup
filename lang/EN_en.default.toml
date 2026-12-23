@@ -63,7 +63,7 @@ page_duplicate = "Duplicate the page"
 page_up = "Move up"
 page_down = "Move down"
 palette = "Elements"
-palette_help = "Choose an element, then click on the page to place it."
+palette_help = "Drag an element onto the page, or click it then click the page. Right-click a component to edit it as text."
 zoom_out = "Zoom out"
 zoom_in = "Zoom in"
 fit = "Fit"
@@ -77,6 +77,10 @@ components = "Components"
 components_empty = "Select elements, then « Save as component » in the properties to reuse them in any project."
 component_insert = "Place on the page ({count} elements)"
 component_delete = "Remove from the library"
+component_new = "New component (written as text)"
+component_edit = "Edit as text"
+panel_left = "Show or hide the left panel (page elements, palette, components)"
+panel_right = "Show or hide the properties panel"
 
 [props]
 page = "Page"
@@ -212,6 +216,16 @@ choice_default_help = "A double-click opens Rusty Mockup: a mockup opens as a pr
 choice_nothing = "Change nothing"
 choice_nothing_help = "The file explorer stays as it is; this question will not come back."
 question_later = "Ask me later"
+
+[editor]
+title = "Component"
+name = "Name"
+help = "Elements in the format of the .rmock files (YAML), positions relative to the component's top-left corner. Sizes are kept when the component is placed."
+preview = "Preview"
+save = "Save to the library"
+cancel = "Cancel"
+error = "Not valid: {error}"
+empty = "Add at least one element"
 
 [tabs]
 group_toggle = "Click to fold or unfold the group; right-click to rename, recolour or ungroup"
