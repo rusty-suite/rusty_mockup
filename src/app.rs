@@ -55,6 +55,9 @@ pub struct Settings {
     pub ai_port: u16,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub ai_token: String,
+    /// Barre d'onglets sur plusieurs lignes (défaut : une ligne qui défile, pour les petits écrans).
+    #[serde(default)]
+    pub tabs_wrap: bool,
 }
 
 fn default_ai_port() -> u16 {
@@ -71,7 +74,7 @@ fn default_grid() -> f32 {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), saved_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new() }
+        Settings { common: CommonSettings::default(), last_dir: None, snap: true, grid: 8.0, explorer_asked: false, recent_sources: Vec::new(), saved_sources: Vec::new(), ai_connector: false, ai_port: crate::agent::DEFAULT_PORT, ai_token: String::new(), tabs_wrap: false }
     }
 }
 
